@@ -83,6 +83,7 @@ Kurallar:
 - **Gecikme ilkesi:** Ham sensör verisi akıtılmaz. Hareket telefonda analiz edilir, küçük olay mesajı gider. Tenis geç gelen vuruşu geri sararak işler.
 - **Yerel çalıştırma:** `python3 -m http.server 8765`, sonra `http://localhost:8765/host.html?local=1&room=1234` ve `.../play.html?local=1&room=1234`.
 - **Test:** `npm test` (`node --test tests/*.test.mjs`). Playwright ve Chromium kurulu; swiftshader ile WebGL çalışır ama yavaştır.
+- **Sürüm:** Açık kalmış eski sayfalar yeni yayında "Yenile" şeridi gösterir (`js/core/version.js`, Actions damgalar). Kullanıcı "değişiklik görünmüyor" derse önce iPad ve telefon sayfalarını yenilemesini söyle.
 - **Dosya haritası:** `docs/MIMARI.md`.
 
 ## 8. Belgeler

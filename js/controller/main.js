@@ -4,6 +4,7 @@ import { BowlSwing } from './bowl.js';
 import { GolfSwing } from './golfswing.js';
 import { BoxTracker, POSE_NAMES, TYPE_NAMES, CALIBRATION_STEPS } from './boxing.js';
 import { unlockAudio, sfx } from '../core/audio.js';
+import { BUILD, watchVersion, showUpdateBanner } from '../core/version.js';
 import { COLORS } from '../games/tennis/constants.js';
 
 const $ = (s) => document.querySelector(s);
@@ -138,7 +139,7 @@ function start(code, granted) {
       linkKind = kind;
       everConnected = true;
       $('#meNet').textContent = `Bağlandı · ${linkLabel()}`;
-      client.send({ t: 'hello', cid, name: me.name, color, hand });
+      client.send({ t: 'hello', cid, name: me.name, color, hand, v: BUILD });
       sendBoxCal();
     },
     onStage(text) {
@@ -270,6 +271,7 @@ function onMsg(msg) {
       vibrate(msg.won ? [30, 60, 30] : 120);
       break;
     case 'bturn': onBowlTurn(msg); break;
+    case 'stale': showUpdateBanner('Bu telefonda eski sürüm açık. Yenile, sonra yeniden bağlan.'); break;
     case 'bxstate': case 'bxguard': case 'bxbreak': case 'bxres': case 'bxhit': case 'bxdown': case 'bxrej': case 'bxcue': case 'bxtres':
       onBoxMsg(msg); break;
     case 'ghole':
@@ -877,3 +879,4 @@ async function keepAwake() {
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && client) keepAwake(); });
 
+watchVersion(() => showUpdateBanner('Yeni sürüm yayınlandı: yenile, sonra yeniden bağlan.'));

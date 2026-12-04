@@ -68,6 +68,13 @@ telefon (play.html)                           iPad (host.html)
 - **Kimlik:** Telefonun `cid`'i sekmeye özel tutulur (sessionStorage). İsim, renk ve el localStorage'da. Oda kodu host'ta sessionStorage'da.
 - **Gecikme ölçümü:** Host her saniye `ping` gönderir, telefon `pong` döner. Bir yönlü gecikme `age = min(0.35, rtt/2000)` olarak tahmin edilir.
 
+## Sürüm kontrolü (2026-12-04)
+
+- `js/core/version.js` → `BUILD`. `version.json` → `{build}`. Yayında GitHub Actions ikisini commit kimliğiyle doldurur; giriş betiklerine de `?v=<sha>` eklenir. Yerelde ikisi de `__BUILD__` kalır.
+- Sayfalar `version.json`'u 60 sn'de bir ve sekmeye dönüşte kontrol eder. Yeni sürüm varsa "Yenile" şeridi çıkar. `hardReload()` önbellekteki js/css dosyalarını tazeleyip yeniden yükler.
+- Telefon `hello{v}` gönderir. Sürümü host'unkinden farklıysa host lobide "⚠️ Eski sürüm" gösterir ve telefona `stale` gönderir.
+- Neden: kullanıcı açık kalmış eski sayfayla yeni özelliği göremedi (boks kalibrasyon paneli).
+
 ## Mesaj protokolü (`{t: '...'}`)
 
 **Ortak:**

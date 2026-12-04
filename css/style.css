@@ -395,3 +395,9 @@ a.btn { text-decoration: none; color: inherit; }
 .calstatus { margin-top: 8px; font-weight: 800; font-size: 18px; }
 .calerr { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: rgba(239,68,68,.18); color: #fecaca; font-weight: 800; font-size: 18px; }
 .calfigwrap small { color: var(--muted); font-weight: 700; font-size: 14px; text-align: center; padding: 0 8px 10px; }
+
+/* yeni sürüm şeridi */
+.upd-banner { position: fixed; left: 50%; top: max(10px, env(safe-area-inset-top)); transform: translateX(-50%); z-index: 100; display: flex; align-items: center; gap: 14px; padding: 10px 12px 10px 18px; border-radius: 16px; background: #1e293b; border: 2px solid var(--accent); box-shadow: 0 10px 40px rgba(0,0,0,.5); font-weight: 800; font-size: 17px; max-width: calc(100% - 24px); }
+.upd-banner .btn { padding: 10px 18px; }
+.slot .nm b.stale { display: block; color: #fca5a5; font-size: 13px; margin-top: 2px; }
+@media (max-width: 600px) { .upd-banner { left: 12px; right: 12px; transform: none; font-size: 15px; justify-content: space-between; } }

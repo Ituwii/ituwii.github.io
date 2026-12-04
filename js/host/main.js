@@ -7,6 +7,7 @@ import { createBowling, wireBowling, bowlingMessage } from './bowling.js';
 import { createGolf, wireGolf, golfMessage, golfTurnFor } from './golf.js';
 import { createBoxing, wireBoxing, boxingMessage } from './boxing.js';
 import { renderCalPanel } from './boxcal.js';
+import { BUILD, watchVersion, showUpdateBanner } from '../core/version.js';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -135,8 +136,10 @@ function handleMsg(connId, msg) {
       if (mem.lastKind && mem.lastKind !== mem.kind) mem.rtt = 0; // yol değişti: gecikmeyi yeniden ölç
       mem.lastKind = mem.kind;
       mem.color = pickColor(msg.color, id);
+      mem.stale = msg.v !== BUILD; // eski sayfa: telefonda yenilenmeli
       state.connToCid.set(connId, id);
       send(mem, { t: 'welcome', name: mem.name, color: mem.color, team: mem.team, code: state.code });
+      if (mem.stale) send(mem, { t: 'stale', build: BUILD });
       if (state.playing) {
         setPlayerHuman(mem, true);
         send(mem, { t: 'phase', phase: 'game', sport: state.sport });
@@ -352,7 +355,8 @@ function boxSlotHtml(gr) {
   const hands = gr.map((x) => (x.hand === 'L' ? 'Sol' : 'Sağ'));
   const phones = gr.length === 2 ? `2 telefon (${hands.join(' + ')})${gr[0].hand === gr[1].hand ? ' ⚠️ iki telefon da aynı el' : ''}` : `1 telefon · ${hands[0]} el`;
   const cal = gr.map((x) => (x.cal === 'ok' ? '✅' : x.cal === 'running' ? '🔄 kalibre ediyor' : '⏳ kalibrasyon gerekli')).join(' ');
-  return `<div class="slot human"><div class="av" style="background:${m.color}">${esc(m.name[0] || '?').toUpperCase()}</div><div class="nm">${esc(m.name)}<small>🥊 ${phones} · ${cal}</small></div></div>`;
+  const stale = gr.some((x) => x.stale) ? '<b class="stale">⚠️ Eski sürüm: telefonda yenile</b>' : '';
+  return `<div class="slot human"><div class="av" style="background:${m.color}">${esc(m.name[0] || '?').toUpperCase()}</div><div class="nm">${esc(m.name)}<small>🥊 ${phones} · ${cal}</small>${stale}</div></div>`;
 }
 
 function slotHtml(m, i, team) {
@@ -923,6 +927,7 @@ window.addEventListener('keydown', (e) => {
 
 // Test/otomasyon için
 window.__salla = state;
+watchVersion(() => showUpdateBanner('Yeni sürüm yayınlandı: iPad sayfasını yenile (oda kodu aynı kalır).'));
 
 let savedRoom = null;
 try { savedRoom = sessionStorage.getItem('salla.hostRoom'); } catch (e) { /* yok say */ }

@@ -32,6 +32,12 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - name: Sürüm damgası (açık kalan eski sayfalar yeni yayını fark etsin)
+        run: |
+          B="${GITHUB_SHA::7}"
+          sed -i "s/__BUILD__/$B/g" js/core/version.js version.json
+          sed -i "s#\(js/[a-z]*/main\.js\)\"#\1?v=$B\"#" host.html play.html
+          grep -h "BUILD =\|build\|main.js" js/core/version.js version.json host.html play.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
