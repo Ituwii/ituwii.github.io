@@ -90,6 +90,17 @@ Kronolojik. Kullanıcının sözleri tırnak içinde, özetle. Yeni oturumlar bu
 - **Yapılan:** gerçek top fiziği (hava direnci, Magnus, masa / file / zemin), gerçek kurallar (servis önce kendi tarafa, let, 2 fark, servis dönüşü, çiftlerde sırayla vurma), raket yüzü açısı ölçümü ve etkisi, CPU, antrenman, bölünmüş ekran, yarı saydam kendi karakter.
 - Gerçek telefonda denenmedi.
 
+## 2026-12-04 — Masa tenisi 2. tur: "videodaki gibi"
+
+- **İstek:** Kullanıcı bir Switch Sports masa tenisi videosu yükledi: "Bu videonun direkt aynısını istiyorum… animasyonlar, raket tutuşu… backhand vuracaksa raketi backhand tutalım… her topa sadece zamanında salladığı için kazanmış gibi olmasın… sağa sola uzağa atma olsun."
+- **Videodan çıkanlar:** ekrandaki raket kumandayı birebir izliyor (forehand/backhand yüzü dönüyor), yüksek ve arkadan kamera, hayalet gibi saydam kendi karakter, falsoya göre renkli top izi, güneşli açık hava stadı (çim, tribün, deniz), geniş ve çömelik duruş, uzak topa uzanma.
+- **Özgünlük:** Birebir kopya yapılmaz (karakter, stat, logo bizim). Mekanikler ve his hedeflenir. Kullanıcıya söylendi.
+- **Kararlar:**
+  - Karakter telefondaki tutuşa göre konumlanır. Forehand tutuyorsan topu forehand'e alacak şekilde yerleşir; yetişemeyeceği kadar ters tarafa gelirse ve tutuşu değiştirmezsen **ıska**.
+  - Yön: oyuncunun nereye atmaya çalıştığı algılanacak (raket yüzünün yatay yönü + savurma yönü). "Joy-Con neyle yapıyorsa telefonla da yap." Joy-Con'da da sadece jiroskop + ivmeölçer var.
+  - Kalibrasyon: evet, ilk maçta ~15 sn, iPad'de resimli talimat, kişiye özel.
+  - Mekân: Boğaz kıyısında açık hava stadı (güneşli, çim, tribün, deniz, köprü silüeti).
+
 ## Dersler (tekrar etme)
 
 - Kullanıcı ayrıntıyı fark eder: çubuğun sıfırlanmaması, yanlış sopa, ters falso. Arayüz durumu **her zaman** sıfırlanmalı; zaman aşımı yedeği koy.
