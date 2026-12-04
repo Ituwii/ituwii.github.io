@@ -70,6 +70,12 @@ Kronolojik. Kullanıcının sözleri tırnak içinde, özetle. Yeni oturumlar bu
 - **Kullanıcı kalıcı izin verdi:** "Testleri geçince sormadan yayınlayabilirsin."
 - **Sensör kaydı planı onaylandı** ("öyleyse ben okeyim"). Tasarım `docs/YOL_HARITASI.md` madde 1.
 
+## 2026-12-04 — Boks
+
+- **İstek:** "Boks yapmak istiyorum… hareket, geri alma, savunma verileri çok önemli. Kalibrasyon aşaması: elleri yere götürürüz, kafaya götürürüz vs."
+- **Kararlar:** 1 ya da 2 telefon; 1v1 + CPU + pad antrenmanı; Wii gibi raunt + nakavt. Kalibrasyon: "Ne zaman gerekiyorsa söylesin, mümkünse tam raunt ortasında söylemesin."
+- **Kamera fikri:** iPad ön kamerasıyla duruş algılama. Kullanıcı: önce normal algoritma denensin, olmazsa kamera. Değerlendirme `docs/oyunlar/boks.md` → Yedek plan.
+
 ## Dersler (tekrar etme)
 
 - Kullanıcı ayrıntıyı fark eder: çubuğun sıfırlanmaması, yanlış sopa, ters falso. Arayüz durumu **her zaman** sıfırlanmalı; zaman aşımı yedeği koy.

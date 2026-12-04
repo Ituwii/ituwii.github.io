@@ -38,6 +38,8 @@
 5. Oyuncu profilleri: kişi başı hassasiyet ve kalibrasyonun hatırlanması (şu an cihaz localStorage'ında).
 6. Ağ: P2P ve aktarma istatistiklerini gösteren tanı sayfası.
 
+7. **Boks için iPad kamerasıyla duruş algılama (yedek plan).** Telefonla eğilme / gard algılaması gerçek cihazda zayıf kalırsa. Ayrıntı `docs/oyunlar/boks.md`.
+
 ## Grafik iyileştirmeleri
 
 1. Karakter: daha akıcı animasyon (koşu, vuruş sonrası takip, sevinç / üzüntü), yüz ifadeleri.

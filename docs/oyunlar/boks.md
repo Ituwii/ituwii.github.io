@@ -86,6 +86,15 @@ Başarılı blok ya da sıyrılmadan sonraki 0.7 sn içinde atılan yumruk **KAR
 - Yumruk: doğrusal ivme eşiği → en yüksek hız vektörü ve toplam dönüş → 6 boyutlu özellik → en yakın kişisel şablon.
 - Rastgele sallama: en az hız, ileri/yukarı yön şartı, geri çekme sırasında yeni yumruk sayılmaz; oyunda kol toparlanma süresi ve açık kalma cezası.
 
+## Yedek plan: iPad ön kamerasıyla duruş (kullanıcı fikri, 2026-12-04)
+
+Kullanıcı: "Tabletin ön kamerasıyla insanların nasıl durduğunu incelesek? … Bence ilk normal algoritmayı deneyelim, olmazsa bu yönteme başvurabiliriz."
+- **Karar:** Önce telefon algoritması gerçek cihazda denenecek. Duruş algılaması (eğilme / gard) zayıf kalırsa kamera **yardımcı** olarak eklenecek.
+- **Hibrit tasarım:** Yumruk (an, hız, tür) telefonda kalır. Duruş (eğilme, çömelme, gard yüksekliği) tarayıcıda iskelet modeliyle (MediaPipe Pose / MoveNet, `js/vendor/` içine) okunur. Kamera görmezse telefonun pozu yedektir. Görüntü iPad'den çıkmaz.
+- Kamera iyi: eğilme, çömelme, bileklerin yüze göre yüksekliği. Kötü: kameraya doğru giden düz yumruk, 30 kare/sn bulanıklığı. Gecikme tahmini ~80–120 ms.
+- İki oyuncu yan yana ekrana bakar (birbirine değil). Soldaki = boksör 1. Aralarında ≥1.5 m boşluk uyarısı.
+- Riskler: eski iPad'de kare hızı (3D + model), ışık / mesafe (belden yukarısı görünmeli, ~2–3 m), iki kişinin üst üste binmesi, kamera izni.
+
 ## Bilinen sorunlar / açık sorular
 
 - Gerçek telefon verisiyle ayarlanmadı (bkz. sensör kaydı planı).
