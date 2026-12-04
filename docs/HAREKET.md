@@ -140,7 +140,7 @@ Telefon yumrukta tutulur, ekrana bakılmaz. Bu yüzden `MotionCal`'ın ivme işa
   - Pozlar: 0.7 sn'den sonra 0.9 sn sabit dur. Gard'a < 8° benzeyen poz reddedilir.
   - Yumruklar: 3 düz, 3 kroşe, 3 aparkat.
   - Sonda ayrışma kontrolü: her yumruk kendi şablonuna en yakın olmalı, şablonlar arası mesafe ≥ 0.35. Değilse o adım ipucuyla tekrarlanır.
-  - Kayıt `salla.boxcal`, elle (`R`/`L`) birlikte; el değişince geçersiz olur.
+  - Kayıt `salla.boxcal.<oyuncu adı küçük harf>` (kişiye özel), elle (`R`/`L`) birlikte; el ya da isim değişince geçersiz olur. Her kayıtta rastgele `id` var (teşhis).
 - **Raunt başı gard kontrolü** (`bxguard`): 2.5 sn içinde 0.6 sn sabit kalınırsa gard açısı ölçülür. 5°–35° kayma: tüm pozlar ve `fDev` en kısa dönüşle düzeltilir. > 35°: kalibrasyon önerilir.
 - **Kalite** (sadece raunt arasında gösterilir):
   - son 12 yumruğun ≥ 5'i tanınmadıysa

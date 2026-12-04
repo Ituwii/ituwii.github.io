@@ -81,6 +81,8 @@ Kronolojik. Kullanıcının sözleri tırnak içinde, özetle. Yeni oturumlar bu
 - **Grafik (2. oturum):** Kullanıcı üç öneriyi onayladı: yere düşme animasyonu, yüz ifadeleri, zil sesi. Yapıldı (`face.js`, diz eklemi, anahtar pozlar, sinematik kamera, `sfx.bell`). Gerçek iPad'de görülmedi.
 - **Ders:** Birinci şahısta gövdeyi `mesh.visible` ile gizleyip açmak, ifade için gizli tutulan parçaları da yeniden açar. Ayrı kontrol edilen parçaları (yüz) tek grupta topla ve grubu gizle.
 
+- **Geri bildirim (2026-12-04):** "Bir kişi kalibrasyon yapınca diğer telefon için de aynısı oluyor." İkinci telefon kalibrasyonsuz maça girmiş. Neden: 90 sn sonra kendiliğinden başlama. Çözüm: süresiz bekleme + "Beklemeden başla", kişiye özel kayıt, lobide kalibrasyon saati ve aynı-kayıt uyarısı.
+
 ## Dersler (tekrar etme)
 
 - Kullanıcı ayrıntıyı fark eder: çubuğun sıfırlanmaması, yanlış sopa, ters falso. Arayüz durumu **her zaman** sıfırlanmalı; zaman aşımı yedeği koy.

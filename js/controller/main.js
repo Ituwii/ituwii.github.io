@@ -195,6 +195,7 @@ function onMsg(msg) {
       break;
     case 'welcome':
       me.name = msg.name; me.color = msg.color; color = msg.color;
+      box.setOwner(msg.name); sendBoxCal(); paintBoxCal();
       store.set('color', color);
       paintMe();
       break;
@@ -693,13 +694,13 @@ const box = new BoxTracker({
     if (r.result === 'fixed') $('#xDbg').textContent = `Gard açısı ${r.angle}° kaymıştı, düzeltildi.`;
     else if (r.result === 'bad') $('#xDbg').textContent = 'Telefonu farklı tutuyorsun: raunt arasında yeniden kalibre et.';
   },
-}, { hand });
+}, { hand, owner: savedName });
 box.setSensitivity(sens);
 
 const boxSt = { phase: null, training: false };
 let lastCalKey = '';
 const calState = () => (box.calib ? 'running' : box.calibrated ? 'ok' : 'need');
-function sendBoxCal() { if (client && client.connected !== false) client.send({ t: 'bxcal', state: calState(), why: box.quality.why }); }
+function sendBoxCal() { if (client && client.connected !== false) client.send({ t: 'bxcal', state: calState(), why: box.quality.why, id: box.data ? box.data.id || String(box.data.t) : null, at: box.data ? box.data.t : null, owner: box.owner }); }
 
 // poz çipleri
 $('#xPoses').innerHTML = ['high', 'low', 'left', 'right', 'down', 'open'].map((p) => `<span data-p="${p}">${POSE_NAMES[p]}</span>`).join('');
@@ -749,8 +750,8 @@ function paintBoxCal() {
     $('#xCalErr').textContent = '';
     $('#xCalBtn').textContent = 'Şimdi kalibre et (~25 sn)';
   } else {
-    $('#xCalTitle').textContent = 'Kalibre edildi ✅';
-    $('#xCalStep').textContent = '';
+    $('#xCalTitle').textContent = `Kalibre edildi ✅ ${box.owner ? '· ' + box.owner : ''}`;
+    $('#xCalStep').textContent = box.data && box.data.t ? new Date(box.data.t).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) : '';
     $('#xCalText').textContent = 'Denemek için gard al, eğil, yumruk at: aşağıda neyin algılandığını görürsün. Telefonu farklı tutarsan yeniden kalibre et.';
     $('#xCalErr').textContent = '';
     $('#xCalBtn').classList.add('hidden');

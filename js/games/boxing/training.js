@@ -37,6 +37,8 @@ export class PadTraining {
     this.waitCal = new Set();
   }
 
+  skipCalibration() { this.calSkipped = true; }
+
   holdForCalibration(idx, on) { if (on) this.waitCal.add(idx); else this.waitCal.delete(idx); }
 
   on(ev, fn) { (this.listeners[ev] ||= []).push(fn); }
@@ -107,7 +109,7 @@ export class PadTraining {
     this.time += dt;
     this.phaseT += dt;
     if (this.phase === 'intro') {
-      if (this.waitCal.size && (this.waitT = (this.waitT || 0) + dt) < 90) { this.phaseT = 0; return; }
+      if (this.waitCal.size && !this.calSkipped) { this.waitT = (this.waitT || 0) + dt; this.phaseT = 0; return; }
       if (this.phaseT >= 3) { this.phase = 'run'; this.phaseT = 0; this.emit('phase', { phase: 'run' }); this.gapUntil = this.time + 0.3; }
       return;
     }

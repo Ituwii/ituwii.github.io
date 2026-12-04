@@ -107,7 +107,7 @@ export function wireBoxing(game, renderer, ctx) {
   let lastHud = '';
   function renderHud(force = false) {
     const t = Math.ceil(game.roundT);
-    const waiting = game.phase === 'intro' && game.waitCal.size;
+    const waiting = game.phase === 'intro' && game.waitCal.size && !game.calSkipped;
     const sig = [game.phase, game.round, t, ...boxers.map((b) => Math.round(b.hp) + b.pose + b.kd), waiting].join('|');
     if (!force && sig === lastHud) return;
     lastHud = sig;
@@ -117,13 +117,13 @@ export function wireBoxing(game, renderer, ctx) {
         <div class="bx-pose">${POSE_NAMES[b.pose] || ''}</div>
       </div>`;
     const mid = `<div class="bx-mid"><b>${game.phase === 'break' ? 'ARA' : `${game.round}/${game.rounds}`}</b><span>${game.phase === 'break' ? '' : `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`}</span></div>`;
-    hud.innerHTML = `<div class="bx-top">${bar(boxers[0], 'l')}${mid}${bar(boxers[1], 'r')}</div>`;
-    if (waiting) {
-      const who = boxers.filter((b) => game.waitCal.has(b.idx)).map((b) => b.name).join(', ');
-      ctx.showPrompt(`${who}: telefonda kalibrasyonu tamamla (${Math.max(0, 90 - Math.floor(game.waitT || 0))} sn)`);
-    } else if (game.phase === 'break' && game.waitCal.size) ctx.showPrompt('Kalibrasyon bekleniyor… (en fazla 60 sn)');
+    const who = waiting ? boxers.filter((b) => game.waitCal.has(b.idx)).map((b) => esc(b.name)).join(', ') : '';
+    hud.innerHTML = `<div class="bx-top">${bar(boxers[0], 'l')}${mid}${bar(boxers[1], 'r')}</div>`
+      + (waiting ? `<div class="bx-wait card"><b>⏳ Kalibrasyon bekleniyor</b><span>${who}: telefonda kalibrasyonu tamamla. Maç herkes hazır olunca başlar.</span><button class="btn" type="button" data-skipcal>Beklemeden başla</button></div>` : '');
+    if (waiting) ctx.showPrompt(''); else if (game.phase === 'break' && game.waitCal.size) ctx.showPrompt('Kalibrasyon bekleniyor… (en fazla 60 sn)');
     else ctx.showPrompt('');
   }
+  hud.onclick = (e) => { if (e.target.closest('[data-skipcal]')) { game.skipCalibration(); renderHud(true); } };
   const tick = () => {
     if (ctx.alive && !ctx.alive()) return;
     renderHud();

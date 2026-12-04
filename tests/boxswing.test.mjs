@@ -242,6 +242,18 @@ test('oyuncu dönerse ileri yön gardda tazelenir', () => {
   assert.deepEqual(sim.punches().map((p) => p.type), ['hook', 'jab', 'upper']);
 });
 
+test('kalibrasyon kişiye özel: aynı telefonda başka isim kalibrasyonsuz başlar', () => {
+  localStorage.clear();
+  const sim = makeSim({ seed: 23 });
+  sim.attach(); sim.tracker.setOwner('Ali'); sim.run(2); sim.calibrate();
+  assert.ok(sim.calDone);
+  assert.ok(new BoxTracker({}, { hand: 'R', owner: 'Ali' }).calibrated, 'Ali kendi kalibrasyonunu bulur');
+  const veli = new BoxTracker({}, { hand: 'R', owner: 'Veli' });
+  assert.equal(veli.calibrated, false, 'Veli için yeniden kalibrasyon gerekir');
+  veli.setOwner('Ali');
+  assert.equal(veli.calibrated, true);
+});
+
 test('kalibrasyon kaydedilir ve yeni oturumda yüklenir; el değişirse geçersiz', () => {
   localStorage.clear();
   const sim = makeSim({ seed: 17 });

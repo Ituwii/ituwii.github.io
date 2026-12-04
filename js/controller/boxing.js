@@ -101,7 +101,8 @@ export class BoxTracker {
    * cb: onPunch({type, power, conf, recognized, speed, body}), onPose(pose), onReject(why),
    *     onQuality({ok, why}), onCalStep(info), onCalDone(cal)
    */
-  constructor(cb = {}, { hand = 'R' } = {}) {
+  constructor(cb = {}, { hand = 'R', owner = '' } = {}) {
+    this.owner = owner;
     this.cb = cb;
     this.cal = new MotionCal();
     this.hand = hand;
@@ -128,9 +129,19 @@ export class BoxTracker {
 
   setSensitivity(v) { this.sens = clamp(v, 0, 1); }
 
+  /** Kalibrasyon kişiye özel: oyuncu adıyla saklanır (aynı telefonu başkası alırsa yeniden istenir) */
+  get calKey() { return calKey(this.owner); }
+
+  setOwner(name) {
+    const n = String(name || '');
+    if (n === this.owner) return;
+    this.owner = n;
+    this.setHand(this.hand);
+  }
+
   setHand(hand) {
     this.hand = hand === 'L' ? 'L' : 'R';
-    const d = store.get('boxcal', null);
+    const d = store.get(this.calKey, null);
     this.data = d && d.v === CAL_VERSION && d.hand === this.hand ? d : null;
     this.tpl = this.data ? this.data.tpl : defaultTemplates(this.hand);
     this._resetQuality();
@@ -359,7 +370,7 @@ export class BoxTracker {
       const qc = fromTo(unit(this.data.poses.high), unit(this.upLP));
       for (const k of POSES) this.data.poses[k] = qrot(qc, this.data.poses[k]);
       this.data.fDev = qrot(qc, this.data.fDev);
-      store.set('boxcal', this.data);
+      store.set(this.calKey, this.data);
       result = 'fixed';
       this.gcBad = false;
     } else this.gcBad = false;
@@ -478,13 +489,13 @@ export class BoxTracker {
     }
     const fDev = qrot(qconj(c.qHigh), this.F);
     const data = {
-      v: CAL_VERSION, hand: this.hand, t: Date.now(),
+      v: CAL_VERSION, hand: this.hand, owner: this.owner, id: Math.random().toString(36).slice(2, 10), t: Date.now(),
       poses: c.poses, thr, fDev, tpl,
       vRef: +clamp(med * 1.1, 1.8, 6).toFixed(2),
       vMed: +med.toFixed(2),
       maxDist: +clamp(Math.max(0.5, spread * 3), 0.5, 0.9).toFixed(2),
     };
-    store.set('boxcal', data);
+    store.set(this.calKey, data);
     this.data = data;
     this.tpl = tpl;
     this.calib = null;
@@ -498,4 +509,6 @@ export class BoxTracker {
   }
 }
 
-export function clearBoxCalibration() { store.set('boxcal', null); }
+/** Saklama anahtarı: 'boxcal.<küçük harf ad>' */
+export function calKey(owner) { return 'boxcal.' + encodeURIComponent(String(owner || '').trim().toLocaleLowerCase('tr')); }
+export function clearBoxCalibration(owner) { store.set(calKey(owner), null); }

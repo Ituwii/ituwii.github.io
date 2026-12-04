@@ -185,6 +185,8 @@ function handleMsg(connId, msg) {
       const was = m.cal;
       m.cal = ['ok', 'need', 'running'].includes(msg.state) ? msg.state : 'need';
       m.calWhy = msg.why || null;
+      m.calId = msg.id ? String(msg.id).slice(0, 20) : null;
+      m.calAt = +msg.at || null;
       if (m.cal !== 'running') m.calStep = null;
       if (was === 'running' && m.cal === 'ok') { m.calDoneAt = performance.now(); setTimeout(refreshCalPanel, 2600); }
       refreshCalPanel();
@@ -354,9 +356,13 @@ function boxSlotHtml(gr) {
   const m = gr[0];
   const hands = gr.map((x) => (x.hand === 'L' ? 'Sol' : 'Sağ'));
   const phones = gr.length === 2 ? `2 telefon (${hands.join(' + ')})${gr[0].hand === gr[1].hand ? ' ⚠️ iki telefon da aynı el' : ''}` : `1 telefon · ${hands[0]} el`;
-  const cal = gr.map((x) => (x.cal === 'ok' ? '✅' : x.cal === 'running' ? '🔄 kalibre ediyor' : '⏳ kalibrasyon gerekli')).join(' ');
+  const hhmm = (t) => (t ? new Date(t).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) : '');
+  const cal = gr.map((x) => (x.cal === 'ok' ? `✅ kalibre ${hhmm(x.calAt)}` : x.cal === 'running' ? '🔄 kalibre ediyor' : '⏳ kalibrasyon gerekli')).join(' · ');
+  // iki farklı telefonda aynı kalibrasyon kaydı olmamalı (teşhis)
+  const dup = gr.some((x) => x.calId && [...state.members.values()].some((y) => y !== x && y.connected && y.calId === x.calId));
   const stale = gr.some((x) => x.stale) ? '<b class="stale">⚠️ Eski sürüm: telefonda yenile</b>' : '';
-  return `<div class="slot human"><div class="av" style="background:${m.color}">${esc(m.name[0] || '?').toUpperCase()}</div><div class="nm">${esc(m.name)}<small>🥊 ${phones} · ${cal}</small>${stale}</div></div>`;
+  const dupTxt = dup ? '<b class="stale">⚠️ Başka bir telefonla aynı kalibrasyon: telefonda yeniden kalibre et</b>' : '';
+  return `<div class="slot human"><div class="av" style="background:${m.color}">${esc(m.name[0] || '?').toUpperCase()}</div><div class="nm">${esc(m.name)}<small>🥊 ${phones} · ${cal}</small>${stale}${dupTxt}</div></div>`;
 }
 
 function slotHtml(m, i, team) {

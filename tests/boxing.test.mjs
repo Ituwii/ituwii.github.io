@@ -175,7 +175,7 @@ test('raunt arası kalibrasyon için uzar (en fazla 60 sn)', () => {
   assert.equal(g.phase, 'intro');
 });
 
-test('ilk raunt kalibrasyonu olmayan oyuncuyu bekler (en fazla 90 sn)', () => {
+test('ilk raunt kalibrasyonu olmayan oyuncuyu süre sınırı olmadan bekler; iPad atlayabilir', () => {
   const g = new BoxingGame({ boxers: [H('A'), H('B')], rng: seeded(9) });
   g.holdForCalibration(0, true);
   run(g, 20);
@@ -185,8 +185,11 @@ test('ilk raunt kalibrasyonu olmayan oyuncuyu bekler (en fazla 90 sn)', () => {
   assert.equal(g.phase, 'fight');
   const g2 = new BoxingGame({ boxers: [H('A'), H('B')], rng: seeded(9) });
   g2.holdForCalibration(1, true);
-  run(g2, 95, 1 / 10);
-  assert.equal(g2.phase, 'fight', '90 sn sonra beklemeden başlar');
+  run(g2, 200, 1 / 10);
+  assert.equal(g2.phase, 'intro', 'kendiliğinden başlamaz (eskiden 90 sn sonra başlıyordu)');
+  g2.skipCalibration();
+  run(g2, INTRO_T + 0.2);
+  assert.equal(g2.phase, 'fight');
 });
 
 test('CPU: savunur, saldırır ve maç bir şekilde biter', () => {
@@ -251,7 +254,7 @@ test('antrenman: doğru yumruk puan, yanlış sıfırlar; savunma komutu poza g�
 test('antrenman kalibrasyonu olmayan telefonu bekler', () => {
   const tr = new PadTraining({ boxer: H('A'), duration: 20, rng: seeded(6) });
   tr.holdForCalibration(0, true);
-  run(tr, 10);
+  run(tr, 120, 1 / 10);
   assert.equal(tr.phase, 'intro');
   tr.holdForCalibration(0, false);
   run(tr, 3.2);

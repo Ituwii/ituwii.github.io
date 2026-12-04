@@ -226,6 +226,9 @@ export class BoxingGame {
   }
 
   /** Bir telefon kalibrasyon yapıyor: raunt arası uzar (en fazla BREAK_MAX) */
+  /** iPad'den "Beklemeden başla" */
+  skipCalibration() { this.calSkipped = true; }
+
   holdForCalibration(idx, on) {
     if (on) this.waitCal.add(idx); else this.waitCal.delete(idx);
   }
@@ -248,7 +251,8 @@ export class BoxingGame {
     switch (this.phase) {
       case 'intro':
         // ilk raunttan önce kalibrasyonu olmayan telefon(lar) beklenir (en fazla 90 sn)
-        if (this.round === 1 && this.waitCal.size && (this.waitT = (this.waitT || 0) + dt) < 90) { this.phaseT = 0; break; }
+        // ilk raunttan önce kalibrasyonu olmayan telefon(lar) beklenir; süre sınırı yok, iPad'den atlanabilir (skipCalibration)
+        if (this.round === 1 && this.waitCal.size && !this.calSkipped) { this.waitT = (this.waitT || 0) + dt; this.phaseT = 0; break; }
         if (this.phaseT >= INTRO_T) this.setPhase('fight');
         break;
       case 'fight': {

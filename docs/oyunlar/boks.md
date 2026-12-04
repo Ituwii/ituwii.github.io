@@ -13,6 +13,12 @@
   - İlk boks maçından önce tam kalibrasyon zorunlu; telefona kaydedilir.
   - Telefon oyun sırasında kalibrasyon kalitesini izler. Bozulduysa **raunt arasında** "kalibrasyon önerilir" der; raunt ortasında asla sormaz.
   - Raunt arasında kalibrasyon başlatılırsa iPad sonraki raundu bekletir (en fazla 60 sn).
+  - **Kişiye özel (2026-12-04):** Kullanıcı: "Bir kişi kalibrasyon yapınca diğer telefon için de aynısı oluyor; herkeste farklı kalibrasyon olsun." İki ayrı telefonda ikincisi kalibrasyon istemeden maça girmiş.
+    - Kodda kalibrasyon zaten telefona özeldi. Asıl açık: ilk raunt kalibrasyonsuz oyuncuyu **en fazla 90 sn** bekleyip kendiliğinden başlıyordu.
+    - Düzeltmeler:
+      - Süre sınırı kalktı. iPad'de "⏳ Kalibrasyon bekleniyor" kartı ve "Beklemeden başla" düğmesi (`game.skipCalibration()`).
+      - Kayıt anahtarı oyuncu adına bağlı: `salla.boxcal.<ad>`. Aynı telefonu başka isim alırsa yeniden istenir.
+      - Lobide "✅ kalibre 14:32". İki telefonda aynı kalibrasyon kimliği (`bxcal.id`) görülürse uyarı.
 - Kullanıcının ilk fikri: "Oyuna başlamadan önce elleri yere götürürüz, kafaya götürürüz vs. ona bağlı kalibrasyon." Savunma ve geri çekilme hareketlerinde verinin çok iyi kullanılması isteniyor.
 
 ## Telefon neyi ölçebilir (tasarımın temeli)
