@@ -94,6 +94,24 @@ export const sfx = {
     if (!ok()) return;
     tone(2100, 0.25, { type: 'sine', gain: 0.2 });
   },
+  /**
+   * Boks zili: metal çanın ahenksiz kısmi frekansları + vuruş tıkırtısı, uzun sönüm.
+   * n: art arda vuruş sayısı (raunt başı 1, raunt sonu / nakavt 3).
+   */
+  bell(n = 1) {
+    if (!ok()) return;
+    const f0 = 1180;
+    // [frekans oranı, kazanç, sönüm sn] — küçük ayar farklı çiftler titreşim (vuvvv) verir
+    const parts = [[0.5, 0.05, 1.6], [1, 0.22, 1.5], [1.004, 0.12, 1.4], [1.51, 0.1, 1.0], [2.0, 0.09, 0.9],
+      [2.74, 0.07, 0.6], [3.76, 0.05, 0.45], [5.4, 0.03, 0.25]];
+    for (let i = 0; i < n; i++) {
+      const at = i * 0.3;
+      const last = i === n - 1;
+      for (const [r, gn, d] of parts) tone(f0 * r, last ? d * 1.4 : d * 0.55, { type: 'sine', gain: gn, at });
+      noise(0.03, { type: 'highpass', freq: 3500, gain: 0.18, at });
+      tone(f0 * 0.25, 0.06, { type: 'triangle', gain: 0.08, at, endFreq: f0 * 0.2 });
+    }
+  },
   blip(up = true) {
     if (!ok()) return;
     tone(up ? 660 : 440, 0.08, { type: 'square', gain: 0.08, endFreq: up ? 990 : 330 });

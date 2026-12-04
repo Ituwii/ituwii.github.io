@@ -6,11 +6,27 @@ import { createCharacter } from '../tennis/characters.js';
 import { RECOVER } from './constants.js';
 import { buildArena } from './arena.js';
 import { createGlove } from './gloves.js';
+import { createFace } from './face.js';
 
 const DIST = 0.78;          // ring merkezinden boksöre (z)
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ease = (t) => t * t * (3 - 2 * t);
 const lerp = (a, b, k) => a + (b - a) * k;
+const ramp = (u, a, d) => ease(clamp((u - a) / d, 0, 1));
+/** Düz poz nesnelerini karıştırır (b'deki anahtarlar) */
+function mixPose(a, b, k) {
+  if (k <= 0) return a;
+  for (const key in b) if (key in a) a[key] = lerp(a[key], b[key], k);
+  return a;
+}
+// Yere düşme anahtar pozları (gövde ekseni boksörün kendisine göre; model +z'ye bakar).
+// Kollar: inw = içe doğru işaret (R: +1, L: -1); 'o' önekli değerler dışa doğru çarpılır.
+const KD_STAGGER = { hipsY: 0.58, hipsZ: -0.14, torsoRx: -0.38, headRx: -0.45, leg0: 0.1, leg1: -0.1, knee0: 0.35, knee1: 0.35,
+  Rrx: -0.5, Rry: 0, Roz: 0.55, Re: -0.7, Lrx: -0.5, Lry: 0, Loz: 0.55, Le: -0.7 };
+const KD_SIT = { hipsY: 0.2, hipsZ: -0.32, torsoRx: -0.35, headRx: -0.2, leg0: -1.3, leg1: -1.45, knee0: 1.25, knee1: 0.9,
+  Rrx: -0.25, Roz: 0.55, Re: -0.3, Lrx: -0.25, Loz: 0.55, Le: -0.3 };
+const KD_LIE = { hipsY: 0.23, hipsZ: -0.38, torsoRx: -1.5, headRx: 0.15, headRz: 0.45, leg0: -1.05, leg1: -0.35, knee0: 1.3, knee1: 0.25,
+  Rrx: -2.5, Roz: 0.75, Re: -0.55, Lrx: -2.2, Loz: 0.95, Le: -0.3 };
 
 function canvasTex(w, h, draw) {
   const c = document.createElement('canvas');
@@ -97,6 +113,7 @@ export class BoxingRenderer {
     this.humans = this.training ? [0] : list.map((b, i) => (b.human ? i : -1)).filter((i) => i >= 0);
 
     this.cams = [new THREE.PerspectiveCamera(55, 1, 0.05, 80), new THREE.PerspectiveCamera(55, 1, 0.05, 80)];
+    this._look = new THREE.Vector3(); this._fp = new THREE.Vector3(); this._cp = new THREE.Vector3(); this._ct = new THREE.Vector3();
     this.resize();
     this._onResize = () => this.resize();
     window.addEventListener('resize', this._onResize);
@@ -105,6 +122,7 @@ export class BoxingRenderer {
   dispose() {
     window.removeEventListener('resize', this._onResize);
     this.arena.dispose();
+    for (const f of this.fighters) f.face.dispose();
     this.renderer.dispose();
   }
 
@@ -154,6 +172,17 @@ export class BoxingRenderer {
     belt.scale.set(1, 1, 0.82);
     belt.position.y = 0.135;
     c.hips.add(shorts, belt);
+    // dizler: baldır, ayakkabı ve taban diz eklemine taşınır (oturma / yatma için)
+    const knees = c.legs.map((leg) => {
+      const knee = new THREE.Group();
+      knee.position.y = -0.28;
+      for (const m of [...leg.children]) {
+        if (m.position.y < -0.3) { leg.remove(m); m.position.y += 0.28; knee.add(m); }
+      }
+      leg.add(knee);
+      return knee;
+    });
+    const face = createFace(c.headG, { guardColor: gloveCol });
     c.root.position.set(0, 0, i === 0 ? DIST : -DIST);
     c.root.rotation.y = i === 0 ? Math.PI : 0;
     c.root.traverse((o) => { if (o.isMesh) o.castShadow = true; });
@@ -166,10 +195,13 @@ export class BoxingRenderer {
     const gloveMeshes = new Set();
     for (const a of [R, L]) a.glove.traverse((o) => gloveMeshes.add(o));
     const bodyMeshes = [];
-    c.root.traverse((o) => { if (o.isMesh && !gloveMeshes.has(o)) bodyMeshes.push(o); });
+    const faceMeshes = new Set();
+    face.root.traverse((o) => faceMeshes.add(o));
+    c.root.traverse((o) => { if (o.isMesh && o.visible && !gloveMeshes.has(o) && !faceMeshes.has(o)) bodyMeshes.push(o); });
     return {
-      b, c, arms: { R, L }, mats: [...mats], gloves, idx: i, bodyMeshes, shadowFix: true,
+      b, c, arms: { R, L }, mats: [...mats], gloves, idx: i, bodyMeshes, shadowFix: true, knees, face,
       anim: { R: null, L: null }, hit: null, lean: 0, low: 0, down: 0, twist: 0, fwd: 0, flash: 0,
+      kd: null, win: 0, sad: 0, cine: 0,
       headPos: new THREE.Vector3(),
     };
   }
@@ -262,6 +294,44 @@ export class BoxingRenderer {
     return { rx: lerp(p.rx, q.rx, k), ry: lerp(p.ry, q.ry, Math.min(1, k * 1.5)), rz: lerp(p.rz, q.rz, k), e: lerp(p.e, q.e, k), k, type: a.type };
   }
 
+  /** Yere düşme / kalkma durumunu izler. Döner: 0..1 aşama ağırlıkları { s1, s2, s3 } ya da null */
+  downState(f, dt) {
+    const g = this.game, b = f.b;
+    if (this.training) return null;
+    const isDown = g.phase === 'knockdown' && g.down === b;
+    const res = g.phase === 'over' ? g.result : null;
+    const koOver = !!(res && res.winner != null && res.winner !== b.idx && res.reason !== 'decision');
+    if ((isDown || koOver) && !f.kd) f.kd = { t0: this.time, up: null, push: 0, have: 0 };
+    const kd = f.kd;
+    if (!kd) return null;
+    // kalkış: oyun 'getup' dedi ya da yer fazı başka sebeple bitti
+    const gu = b.getUp;
+    if (kd.up == null && !koOver && (!isDown || (gu && gu.at != null))) kd.up = this.time;
+    // kalkmaya çabalama: her yumruk denemesinde bir itiş
+    kd.push = Math.max(0, kd.push - dt * 2.6);
+    let prog = 0;
+    if (isDown && gu && gu.at == null) {
+      if (b.human) {
+        if (gu.have > kd.have) { kd.have = gu.have; kd.push = 1; }
+        prog = clamp(gu.have / Math.max(1, gu.need), 0, 1);
+      } else if (gu.cpuAt != null && gu.count >= gu.cpuAt - 2) {
+        if (Math.random() < dt * 2.2) kd.push = 1;
+        prog = clamp((gu.count - (gu.cpuAt - 2)) / 2, 0, 1);
+      }
+    }
+    kd.prog = lerp(kd.prog || 0, prog, Math.min(1, dt * 3));
+    const u = this.time - kd.t0;
+    let s1 = ramp(u, 0, 0.3), s2 = ramp(u, 0.22, 0.45), s3 = ramp(u, 0.6, 0.6);
+    if (kd.up != null) {
+      const v = this.time - kd.up;
+      s3 *= 1 - ramp(v, 0, 0.45);
+      s2 *= 1 - ramp(v, 0.35, 0.55);
+      s1 *= 1 - ramp(v, 0.8, 0.45);
+      if (v > 1.3) { f.kd = null; return null; }
+    }
+    return { s1, s2, s3, u, push: kd.push, prog: kd.prog, up: kd.up != null ? this.time - kd.up : -1 };
+  }
+
   animate(f, dt) {
     const b = f.b, c = f.c, t = this.time;
     const pose = b.pose || 'high';
@@ -270,17 +340,18 @@ export class BoxingRenderer {
     const lean = pose === 'left' ? 1 : pose === 'right' ? -1 : 0;
     f.lean = lerp(f.lean, lean, Math.min(1, dt * 14));
     f.low = lerp(f.low, pose === 'low' ? 1 : 0, Math.min(1, dt * 12));
-    // yere düşme
-    const isDown = !this.training && g.phase === 'knockdown' && g.down === b;
-    const kdOver = !this.training && g.phase === 'over' && g.result && g.result.winner != null && g.result.winner !== b.idx && g.result.reason !== 'decision';
-    f.down = lerp(f.down, isDown || kdOver ? 1 : 0, Math.min(1, dt * (isDown || kdOver ? 5 : 3)));
+    const kd = this.downState(f, dt);
+    f.down = kd ? kd.s3 : 0;
+    const res = !this.training && g.phase === 'over' ? g.result : null;
+    f.win = lerp(f.win, res && res.winner === b.idx ? 1 : 0, Math.min(1, dt * 4));
+    f.sad = lerp(f.sad, res && res.reason === 'decision' && res.winner != null && res.winner !== b.idx ? 1 : 0, Math.min(1, dt * 3));
+    const armPoseName = f.sad > 0.5 ? 'down' : pose;
 
     let twist = 0, fwd = 0;
+    const arms = {};
     for (const side of ['R', 'L']) {
-      const a = this.armPose(f, side, pose, t);
-      const arm = f.arms[side];
-      arm.shoulder.rotation.set(a.rx, a.ry, a.rz);
-      arm.elbow.rotation.x = a.e;
+      const a = this.armPose(f, side, armPoseName, t);
+      arms[side] = a;
       if (a.k) {
         const sgn = side === 'R' ? 1 : -1;
         twist += (a.type === 'hook' ? 0.55 : a.type === 'jab' ? 0.3 : 0.25) * a.k * sgn;
@@ -302,18 +373,80 @@ export class BoxingRenderer {
       }
     }
     // sersemleme
-    const stun = !this.training && b.stunUntil > g.time ? Math.sin(t * 18) * 0.06 : 0;
-    const bounce = Math.abs(Math.sin(t * 5.5 + f.idx)) * 0.03 * (1 - f.down);
-    c.hips.position.y = 0.62 - f.low * 0.12 + bounce;
-    c.hips.position.x = f.lean * 0.18;
-    c.hips.position.z = f.fwd;
-    c.torso.rotation.set(0.12 + f.low * 0.35 + hx, f.twist + hy, -f.lean * 0.38 + hz + stun);
-    c.headG.rotation.set(hx * 0.6 - f.low * 0.25, -f.twist * 0.4, hz * 0.5);
-    c.legs[0].rotation.x = 0.25 + f.low * 0.3; c.legs[1].rotation.x = -0.35 - f.low * 0.2;
-    // düşme: geriye doğru yere
-    c.body.rotation.x = -f.down * Math.PI * 0.48;
-    c.body.position.y = f.down * 0.12;
-    c.body.position.z = -f.down * 0.25;
+    const stunned = !this.training && b.stunUntil > g.time && g.phase === 'fight';
+    const stun = stunned ? Math.sin(t * 18) * 0.06 : 0;
+    const bounce = Math.abs(Math.sin(t * 5.5 + f.idx)) * 0.03;
+
+    // ayakta poz
+    const P = {
+      hipsY: 0.62 - f.low * 0.12 + bounce, hipsX: f.lean * 0.18, hipsZ: f.fwd,
+      torsoRx: 0.12 + f.low * 0.35 + hx, torsoRy: f.twist + hy, torsoRz: -f.lean * 0.38 + hz + stun,
+      headRx: hx * 0.6 - f.low * 0.25, headRy: -f.twist * 0.4, headRz: hz * 0.5,
+      leg0: 0.25 + f.low * 0.3, leg1: -0.35 - f.low * 0.2, knee0: 0.12 + f.low * 0.35, knee1: 0.2 + f.low * 0.3,
+    };
+    for (const side of ['R', 'L']) {
+      const inw = side === 'R' ? 1 : -1, a = arms[side];
+      P[side + 'rx'] = a.rx; P[side + 'ry'] = a.ry; P[side + 'rz'] = a.rz; P[side + 'e'] = a.e;
+      P[side + 'oz'] = -inw * a.rz; // dışa doğru açı (anahtar pozlarla karışması için)
+    }
+    // kazanan: kollar havada, zıplama
+    if (f.win > 0.01) {
+      const jump = Math.abs(Math.sin(t * 6.5)) * 0.09;
+      const wave = Math.sin(t * 8) * 0.12;
+      mixPose(P, { hipsY: 0.6 + jump, hipsZ: 0, torsoRx: -0.12, torsoRy: 0, torsoRz: wave * 0.4, headRx: -0.32, headRy: 0, headRz: wave * 0.5,
+        leg0: 0.05 - jump, leg1: -0.05 - jump, knee0: jump * 3, knee1: jump * 3,
+        Rrx: -2.9, Rry: 0, Roz: 0.32 + wave, Re: -0.25, Lrx: -2.9, Lry: 0, Loz: 0.32 - wave, Le: -0.25 }, f.win);
+    }
+    // sayıyla yenilen: başı önde, kollar aşağıda
+    if (f.sad > 0.01) mixPose(P, { torsoRx: 0.32, headRx: 0.5, torsoRz: 0, hipsY: 0.6 }, f.sad);
+    // yere düşme
+    if (kd) {
+      mixPose(P, KD_STAGGER, kd.s1);
+      mixPose(P, KD_SIT, kd.s2);
+      mixPose(P, KD_LIE, kd.s3);
+      if (kd.s3 > 0.01) {
+        // yerde kıpırtı: kalkmaya çabalayınca dirseklerin üstünde doğrulur
+        const lift = (kd.push * 0.5 + kd.prog * 0.35) * kd.s3;
+        P.torsoRx += lift;
+        P.headRx += lift * 0.4 + Math.sin(t * 2.3) * 0.05 * kd.s3;
+        P.headRz += Math.sin(t * 1.7) * 0.15 * kd.s3;
+        P.Rrx = lerp(P.Rrx, -0.35, Math.min(1, lift * 1.6)); P.Lrx = lerp(P.Lrx, -0.35, Math.min(1, lift * 1.6));
+        P.Re = lerp(P.Re, -1.4, Math.min(1, lift * 1.6)); P.Le = lerp(P.Le, -1.4, Math.min(1, lift * 1.6));
+        P.knee0 += kd.push * 0.2; P.leg0 -= kd.push * 0.15;
+      }
+      if (kd.s1 > 0.01 && kd.u < 0.6) {
+        // sendelerken kollar savrulur
+        const fl = Math.sin(kd.u * 20) * 0.25 * (1 - kd.u / 0.6) * kd.s1;
+        P.Roz += fl; P.Loz -= fl;
+      }
+      if (kd.up >= 0) {
+        // kalkarken sersem baş sallaması
+        const w = Math.max(0, 1 - Math.abs(kd.up - 1.0) / 0.6);
+        P.headRz += Math.sin(t * 9) * 0.2 * w;
+      }
+    }
+
+    c.hips.position.set(P.hipsX, P.hipsY, P.hipsZ);
+    c.torso.rotation.set(P.torsoRx, P.torsoRy, P.torsoRz);
+    c.headG.rotation.set(P.headRx, P.headRy, P.headRz);
+    c.legs[0].rotation.x = P.leg0; c.legs[1].rotation.x = P.leg1;
+    f.knees[0].rotation.x = P.knee0; f.knees[1].rotation.x = P.knee1;
+    for (const side of ['R', 'L']) {
+      const inw = side === 'R' ? 1 : -1, arm = f.arms[side];
+      arm.shoulder.rotation.set(P[side + 'rx'], P[side + 'ry'], -inw * P[side + 'oz']);
+      arm.elbow.rotation.x = P[side + 'e'];
+    }
+    c.body.rotation.x = 0;
+    c.body.position.set(0, 0, 0);
+
+    // yüz ifadesi
+    let expr = 'focus';
+    if (res) expr = res.winner === b.idx ? 'joy' : res.winner == null ? 'focus' : res.reason === 'decision' ? 'sad' : 'ko';
+    else if (kd) expr = kd.up >= 0 ? 'dizzy' : kd.push > 0.3 ? 'pain' : kd.s2 > 0.5 ? 'ko' : 'pain';
+    else if (f.hit && g.time - f.hit.t < 0.42) expr = 'pain';
+    else if (stunned) expr = 'dizzy';
+    f.face.set(expr, t);
+
     // blok parıltısı
     f.flash = Math.max(0, f.flash - dt * 4);
     for (const gm of f.gloves) gm.emissive && gm.emissive.setRGB(f.flash * 0.6, f.flash * 0.7, f.flash);
@@ -331,7 +464,9 @@ export class BoxingRenderer {
   setView(meIdx) {
     for (const f of this.fighters) {
       const self = f.idx === meIdx;
-      for (const m of f.bodyMeshes) m.visible = !self;
+      const hide = self && f.cine < 0.5; // yere düşünce / maç sonunda kendi boksörün görünür
+      for (const m of f.bodyMeshes) m.visible = !hide;
+      f.face.root.visible = !hide;
       for (const m of f.gloves) { m.opacity = 1; m.depthWrite = true; }
     }
   }
@@ -346,9 +481,33 @@ export class BoxingRenderer {
     cam.fov = aspect < 1 ? 74 : 56;
     cam.aspect = aspect;
     me.c.headG.getWorldPosition(me.headPos);
-    cam.position.set(me.headPos.x + sx, me.headPos.y + 0.2 + sy, me.headPos.z + dir * back);
-    op.c.headG.getWorldPosition(op.headPos);
-    cam.lookAt(op.headPos.x * 0.5 + me.headPos.x * 0.5, 1.05, op.c.root.position.z);
+    const k = ease(me.cine);
+    if (k < 0.999) {
+      cam.position.set(me.headPos.x + sx, me.headPos.y + 0.2 + sy, me.headPos.z + dir * back);
+      op.c.headG.getWorldPosition(op.headPos);
+      // rakip yerdeyse bakış aşağı iner
+      const ly = lerp(1.05, 0.45, ease(op.down));
+      this._look.set(op.headPos.x * 0.5 + me.headPos.x * 0.5, ly, op.c.root.position.z - dir * op.down * 0.5);
+    }
+    if (k > 0.001) {
+      // sinematik: yandan, yerdeki boksöre ya da kazanana bakan yavaş dönen kamera
+      const g = this.game;
+      const res = g.phase === 'over' ? g.result : null;
+      const focus = res && res.winner != null ? this.fighters[res.winner] : me.kd ? me : null;
+      if (focus) focus.c.hips.getWorldPosition(this._fp); else this._fp.set(0, 0.6, 0);
+      // boksörlerin eksenine dik yandan (aradaki rakip görüşü kapatmasın), hafif salınım
+      const a = (meIdx === 0 ? 1 : -1) * (Math.PI / 2 - 0.35) + Math.sin(this.time * 0.25) * 0.3;
+      const r = aspect < 1 ? 3.6 : 2.9;
+      this._cp.set(this._fp.x + Math.sin(a) * r, 1.45, this._fp.z + Math.cos(a) * r);
+      this._ct.set(this._fp.x, focus && focus.kd ? 0.35 : 0.95, this._fp.z);
+      if (k >= 0.999) { cam.position.copy(this._cp); this._look.copy(this._ct); }
+      else {
+        cam.position.lerp(this._cp, k);
+        this._look.lerp(this._ct, k);
+      }
+      cam.fov = lerp(cam.fov, aspect < 1 ? 62 : 46, k);
+    }
+    cam.lookAt(this._look);
     cam.updateProjectionMatrix();
   }
 
@@ -364,7 +523,12 @@ export class BoxingRenderer {
   render(dt) {
     this.time += dt;
     this.adaptQuality(dt);
-    for (const f of this.fighters) this.animate(f, dt);
+    for (const f of this.fighters) {
+      this.animate(f, dt);
+      // kendi boksörün yere düştüyse ya da maç bittiyse kamera sinematiğe geçer
+      const cine = !this.training && (f.kd || this.game.phase === 'over') ? 1 : 0;
+      f.cine = clamp(f.cine + (cine ? dt / 0.9 : -dt / 0.6), 0, 1);
+    }
     this.shake = Math.max(0, this.shake - dt * 3);
     // seyirci ve salon
     this.cheer = Math.max(0, this.cheer - dt * 0.45);

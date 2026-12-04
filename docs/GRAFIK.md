@@ -74,7 +74,19 @@ Bu belge **Grafik / Animasyon / Tasarım** hattının temelidir.
   - Işık iskelesi, toplamalı huzme konileri, isimli 4 yüzlü dev ekran, kamera flaşları (sprite; tezahüratta sıklaşır).
 - **Işık:** ana spot 340 (tek gölge 1024), 4 gölgesiz köşe spotu, kısık hemisfer, tribüne mor/mavi nokta ışıklar. Pozlama 1.0. Seyirci renkleri ×0.28–0.44 (karanlık salon).
 - **Kamera:** birinci şahıs, kendi gövden gizli (`bodyMeshes`), sadece eldivenlerin görünür. İki insan oyuncuda dikey bölünmüş ekran, hiç insan yoksa dönen yan kamera.
-- Yaklaşık 200 çizim çağrısı. Gerçek iPad'de fps henüz ölçülmedi.
+- **Yüz ifadeleri** (`face.js`, `createFace(headG, {guardColor})` → `{root, set(expr, t), dispose()}`; 2026-12-04):
+  - Ortak karakter dosyasına dokunulmaz: varsayılan göz ve ağız gizlenir, kafaya yüzeye dik "yuvalar" eklenir.
+  - `focus` odaklı (çatık kaş, düz ağız, göz kırpma), `pain` acı (> < gözler, açık ağız + renkli dişlik, ağız titrer), `dizzy` sersem (dönen spiral gözler + kafa çevresinde 4 sarı yıldız), `ko` baygın (X gözler), `joy` sevinç (^ ^ gözler, dişli gülüş), `sad` sayıyla yenilen (asık ağız).
+  - Seçim `render.js` → `animate()` sonunda: maç sonu > yerde > son 0.42 sn'de yumruk yemiş > sersem (`stunUntil`) > odaklı.
+  - Birinci şahısta yüz `face.root.visible` ile topluca gizlenir (`bodyMeshes`'e girmez; yoksa gizli parçalar yeniden görünür).
+- **Yere düşme animasyonu** (`render.js` → `downState()` + `KD_STAGGER / KD_SIT / KD_LIE` anahtar pozları):
+  - Bacaklara diz eklemi eklendi (baldır, ayakkabı ve taban `knee` grubuna taşınır; sadece boksta).
+  - Zaman çizelgesi: 0–0.3 sn sendeleme (kollar savrulur) → 0.22–0.67 sn dizler bükülüp oturma → 0.6–1.2 sn sırtüstü yatma.
+  - Sayımda kıpırtı: insan her yumruk denemesinde (`getUp.have` artınca) dirseklerinde doğrulur; `have/need` arttıkça daha dik kalır. CPU kalkacağı sayıdan 2 önce kıpırdamaya başlar.
+  - Kalkış (`getUp.at`): ~1.3 sn'de ters sıra (oturur → dizler → ayağa), sonra sersem baş sallaması.
+  - KO / TKO: yerde kalır, X gözler. Kazanan kollar havada zıplar (`f.win`). Sayıyla yenilen başını eğer (`f.sad`).
+- **Kamera:** kendi boksörün yere düşünce ya da maç bitince 0.9 sn'de yandan dönen sinematik kameraya geçer (`f.cine`); bu sırada kendi gövden görünür. Odak: yerdeki boksör ya da kazanan. Rakip düşerse birinci şahısta bakış yere iner.
+- Yaklaşık 200 çizim çağrısı (yüz parçaları ~+30, çoğu gizli). Gerçek iPad'de fps henüz ölçülmedi.
 
 ## HUD ve arayüz (`css/style.css`, `host.html`, `play.html`)
 
@@ -94,6 +106,7 @@ Bu belge **Grafik / Animasyon / Tasarım** hattının temelidir.
 ## Ses: `js/core/audio.js`
 
 - WebAudio ile üretilen sesler (`sfx.*`): raket vuruşu, düdük, kalabalık, bowling top yuvarlanması, lobut çarpması, golf sopası (sopa türüne göre), "swish", iniş, kum, yaprak, su, delik, delik kenarı, ağaç.
+- **Boks zili** `sfx.bell(n)` (2026-12-04): 1180 Hz temelli 8 ahenksiz kısmi (0.5, 1, 1.004, 1.51, 2, 2.74, 3.76, 5.4 kat; 1 ile 1.004 arası titreşim verir) + vuruş tıkırtısı. Vuruşlar 0.3 sn arayla; son vuruş uzun söner. Raunt başı 1 vuruş, raunt sonu ve maç sonu 3 vuruş (maç sonunda fanfar 1 sn sonra). Pad antrenmanında başlangıç 1 vuruş. Düdük boksta artık kullanılmıyor.
 - iOS'ta ses ancak kullanıcı dokunuşundan sonra açılır (`unlockAudio()`).
 
 ## Görsel test

@@ -58,10 +58,10 @@ export function wireBoxing(game, renderer, ctx) {
       ctx.showCall(`${game.round}. RAUNT`, 'Gard al!', 1800);
       for (const b of boxers) toBoxer(b, { t: 'bxguard' });
     }
-    if (e.phase === 'fight') { sfx.whistle(); ctx.showCall('BOKS!', '', 800); }
+    if (e.phase === 'fight') { sfx.bell(1); ctx.showCall('BOKS!', '', 800); }
   });
   game.on('break', (e) => {
-    sfx.whistle();
+    sfx.bell(3);
     ctx.showCall(`${e.round}. raunt bitti`, `Ara · ${e.next}. raunt geliyor`, 2200);
     for (const b of boxers) toBoxer(b, { t: 'bxbreak', round: e.round, next: e.next });
   });
@@ -94,11 +94,13 @@ export function wireBoxing(game, renderer, ctx) {
   game.on('getup_try', (e) => { toBoxer(boxers[e.idx], { t: 'bxdown', you: true, need: e.need, have: e.have, n: boxers[e.idx].getUp ? boxers[e.idx].getUp.count : 0 }); });
   game.on('getup', (e) => { sfx.cheer(1.2); ctx.showCall('KALKTI!', `${boxers[e.idx].name} devam ediyor`, 1400); });
   game.on('over', (r) => {
-    sfx.fanfare(); sfx.cheer(2);
+    sfx.bell(3); sfx.cheer(2);
+    setTimeout(() => sfx.fanfare(), 1000);
     ctx.showPrompt('');
     const w = r.winner != null ? boxers[r.winner] : null;
     for (const b of boxers) toBoxer(b, { t: 'over', won: w === b, winner: w ? w.name : 'Berabere' });
-    setTimeout(() => showOver(game, r, ctx), r.reason === 'decision' ? 600 : 1800);
+    // sonuç kartı, kazananın sevinci ve yerdeki boksör görüldükten sonra açılır
+    setTimeout(() => showOver(game, r, ctx), r.reason === 'decision' ? 2200 : 3400);
   });
 
   // HUD
@@ -137,7 +139,7 @@ function wireTraining(game, renderer, ctx, toBoxer) {
   const b = game.boxer;
   const hud = $('#boxHud');
   ctx.sendStateTo = (cid) => ctx.send(ctx.member(cid), { t: 'bxstate', phase: game.phase === 'run' ? 'fight' : game.phase, training: true, score: game.score });
-  game.on('phase', () => { sfx.whistle(); ctx.showCall('BAŞLA!', '', 800); toBoxer(b, { t: 'bxstate', phase: 'fight', training: true, score: 0 }); });
+  game.on('phase', () => { sfx.bell(1); ctx.showCall('BAŞLA!', '', 800); toBoxer(b, { t: 'bxstate', phase: 'fight', training: true, score: 0 }); });
   game.on('cue', (c) => {
     renderer.onCue(c);
     sfx.blip(true);

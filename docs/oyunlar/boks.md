@@ -109,6 +109,12 @@ Kullanıcı: "Tabletin ön kamerasıyla insanların nasıl durduğunu incelesek?
 
 Ayrıntı `docs/GRAFIK.md` → Boks. 2026-12-04 kullanıcı isteği: "Eldivenler, ring, seyirci daha net ve güzel olsun; eldivene çok az benziyor." → gerçekçi eldiven modeli ve gece maçı salonu.
 
+2026-12-04 (2. grafik oturumu, kullanıcının onayladığı üç öneri):
+- **Yere düşme:** sendeleme → dizler bükülür → oturur → sırtüstü yatar. Sayımda kalkma denemeleri dirseklerde doğrulma olarak görünür. Kalkış ters sırayla ve sersem baş sallamasıyla. KO'da yerde kalır; kazanan kolları havada zıplar.
+- **Yüz ifadeleri:** odaklı, acı, sersem (spiral göz + yıldızlar), baygın (X göz), sevinç, yenik.
+- **Zil:** raunt başı 1, raunt sonu / maç sonu 3 vuruş.
+- Kendi boksörün düşünce kamera yandan sinematik görünüme geçer; sonuç kartı KO'da 3.4 sn, sayıda 2.2 sn sonra açılır (sevinç görünsün diye).
+
 ## Bilinen sorunlar / açık sorular
 
 - Gerçek telefon verisiyle ayarlanmadı (bkz. sensör kaydı planı).

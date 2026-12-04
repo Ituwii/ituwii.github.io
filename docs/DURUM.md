@@ -26,33 +26,13 @@ https://ituwii.github.io. Ana depo `ituwii/ituwii.github.io`, dal `main`. Eski a
 
 Yok.
 
-## 🎨 Sıradaki grafik işi: boks (kullanıcı onayladı 2026-12-04, yeni sohbette yapılacak)
+## 🎨 Son grafik işi: boks düşme, yüz, zil (2026-12-04, yayında)
 
-Kullanıcı üç öneriyi de istedi. Başlatma: `/grafik boks düşme animasyonu, yüz ifadeleri, zil sesi`.
-
-1. **Yere düşme animasyonu**
-   - Şu an `render.js` → `animate()` içinde `f.down` (0..1) ile tüm gövde (`c.body`) x ekseninde geriye ~86° devriliyor; bacaklar havaya kalkıyor, doğal değil.
-   - İstenen:
-     - sendeleme → dizler bükülür → önce oturur → sırtüstü yatar
-     - sayım sırasında kalkmaya çalışma kıpırtısı (`game.on('getup_try')` / `count` olayları var, host `js/host/boxing.js`'de)
-     - kalkış animasyonu (`getup` olayı)
-     - KO'da yerde kalma, kazananın sevinci (kollar havada)
-   - Okunacak durum: `game.phase === 'knockdown'`, `game.down` (yerdeki boksör), `b.getUp {need, have, count, at}`, `game.result` (bitişte). Mantık değişmez.
-2. **Yüz ifadeleri**
-   - Kafa `createCharacter` (`js/games/tennis/characters.js`) içinden geliyor ve 3 oyunda ortak. Bu yüzden boksa özgü ifadeyi `boxing/render.js` içinde, kafaya (`c.headG`) ek parçalar takarak ya da göz / ağız meshlerini bularak yap; ortak dosyayı değiştirirsen tenis, bowling ve golfü de kontrol et.
-   - İfadeler:
-     - normal (odaklı kaşlar)
-     - yumruk yiyince acı (gözler kısılır, ağız açık; `f.hit` var: `{t, type, k, side, body}`)
-     - sersem (`b.stunUntil > game.time`: dönen yıldızlar / spiral gözler)
-     - düşünce baygın (X gözler)
-     - kazanınca sevinç
-3. **Zil sesi** (`js/core/audio.js`, `sfx`)
-   - Yeni `sfx.bell(n)`: metalik boks zili. Kodla üret, ör. birkaç ahenksiz kısmi frekans + uzun sönüm.
-   - Raunt başı 1 vuruş: `js/host/boxing.js` → `phase === 'fight'`. Şu an `sfx.whistle()` var, değiştir.
-   - Raunt sonu 3 vuruş: `break` olayı.
-   - Nakavt / maç sonu: `over`.
-- Doğrulama: Playwright betik örneği `docs/TEST.md` → boks satırı. Klavye: J/K/L yumruk, oklar poz. Nakavt için host'ta `__salla.game.boxers[1].hp = 2` yap ve yumruk at.
-- Gerçek iPad fps'i henüz bilinmiyor (yeni salon ~200 çizim çağrısı). Kullanıcı yavaşlık bildirirse `arena.js`'te seyirci sayısını / huzmeleri kalite seviyesine bağla.
+- Yere düşme animasyonu (sendeleme → oturma → yatma, sayımda kıpırtı, kalkış, KO'da yerde kalma, kazananın sevinci), yüz ifadeleri (`js/games/boxing/face.js`), zil sesi (`sfx.bell`). Ayrıntı `docs/GRAFIK.md` → Boks.
+- Kendi boksörün düşünce kamera yandan sinematiğe geçer. Sonuç kartı KO'da 3.4 sn, sayıda 2.2 sn sonra açılır.
+- Doğrulama betikleri (scratchpad'de, depoda değil): CPU'yu durdur `g.boxers[1].ai.next = 1e9`; yandan sabit kamera için `__salla.renderer.humans = []` ve `sideCam`'i değiştir; TKO için `g.boxers[1].kd = 2; g.knockdown(g.boxers[1])`. Maç bitince renderer.time ilerlemeyebilir: `waitForTimeout` kullan.
+- Gerçek iPad'de görülmedi: zil sesinin tınısı, fps.
+- Sıradaki grafik fikri: rakip boksörün vücudu (çıplak gövde / kaslar). Gerçek iPad fps'i düşükse `arena.js`'te seyirci / huzme sayısını kaliteye bağla.
 
 ## Bilinen sorun
 
@@ -60,7 +40,7 @@ Kullanıcı üç öneriyi de istedi. Başlatma: `/grafik boks düşme animasyonu
 
 ## Önerilen sıradaki adımlar
 
-1. **Boksu gerçek telefonla dene** ve geri bildirime göre ayarla (`/algoritma boks ...`). Görünüm 2026-12-04'te yenilendi (eldiven, salon, seyirci); iPad'de fps ölçülmeli. Sıradaki grafik işleri: düşme animasyonu, yüz ifadeleri, zil sesi, rakip boksörün vücudu (çıplak gövde / kaslar).
+1. **Boksu gerçek telefonla dene** ve geri bildirime göre ayarla (`/algoritma boks ...`). Görünüm 2026-12-04'te yenilendi (eldiven, salon, seyirci); iPad'de fps ölçülmeli. Düşme, yüz ifadeleri ve zil yapıldı; sıradaki grafik işi: rakip boksörün vücudu (çıplak gövde / kaslar).
 2. Kullanıcının golf putter ve TUT geri bildirimini al, gerekirse ayarla (algoritma hattı).
 3. **Sensör kaydı** (boks için de çok faydalı) (kullanıcı onayladı; tasarım `docs/YOL_HARITASI.md` madde 1). Bundan sonraki bütün hassasiyet işlerini hızlandırır. Başlatma: `/algoritma sensör kaydı`.
 4. Grafik hattında ilk iş için kullanıcıya hangi oyunun görüntüsünden başlamak istediğini sor.
