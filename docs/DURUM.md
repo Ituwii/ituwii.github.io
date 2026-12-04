@@ -21,7 +21,7 @@ https://ituwii.github.io. Ana depo `ituwii/ituwii.github.io`, dal `main`. Eski a
 
 ## Yarım iş
 
-**🥊 Boks (2026-12-04, dal `claude/boks-oyunu`).** Tasarım `docs/oyunlar/boks.md`. Bitti: 1) `js/controller/boxing.js` + `tests/boxswing.test.mjs` 2) `js/games/boxing/{game,training}.js` + `tests/boxing.test.mjs`. Sıradaki: 3) host/telefon bağlama 4) `render.js` 5) Playwright 6) belgeler ve yayın.
+**🥊 Boks (2026-12-04, dal `claude/boks-oyunu`).** Tasarım `docs/oyunlar/boks.md`. Bitti: 1) `js/controller/boxing.js` + `tests/boxswing.test.mjs` 2) `js/games/boxing/{game,training}.js` + `tests/boxing.test.mjs`. Bağlama (host/boxing.js, main.js, host.html, play.html, controller/main.js, css) ve `render.js` yazıldı, tarayıcıda henüz denenmedi. Sıradaki: 5) Playwright uçtan uca 6) belgeler ve yayın. Kullanıcı 2026-12-04'te yeni bir fikir anlatmaya başladı (mesaj yarım kaldı), önce onu dinle.
 
 ## Önerilen sıradaki adımlar
 
