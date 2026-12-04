@@ -727,7 +727,7 @@ function setPlayerHuman(m, on) {
     if (!on && g.current === p && g.phase === 'aim' && !g.cpuJob && !g.cpuPending) g.planCpu();
     return;
   }
-  if (state.sport === 'pingpong') { p.speed = on ? 3.6 : 2.6 + g.skill * 1.2; return; }
+  if (state.sport === 'pingpong') { p.speed = on ? 2.8 : 2.6 + g.skill * 1.2; return; }
   p.speed = on ? 7.2 : 5.2 + g.skill * 2.2;
 }
 

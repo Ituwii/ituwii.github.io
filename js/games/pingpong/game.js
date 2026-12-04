@@ -29,6 +29,10 @@ export const PP = {
   TOSS_VY: 2.4,
   TOSS_IDEAL: 0.45,     // atıştan sonra ideal servis vuruşu anı
   BACK: 0.75,           // oyuncunun masanın arkasındaki bekleme mesafesi
+  HUMAN_SPEED: 2.8,     // m/s — insan karakterin koşusu (tutuşa göre yerleşme ancak yetişebildiği kadar)
+  GRIP_BIAS: 0.6,       // tutuşun tarafı bu kadar puan avantajlı (yetişebiliyorsa o taraftan vurur)
+  AIM_TIMING: 0.25,     // telefon nişanı varken zamanlamanın yöne katkısı
+  REPLAN_MIN: 0.14,     // sn — temasa bundan az kala tutuş değişse de yeniden planlanmaz
 };
 
 const SPIN_NAMES = { top: 'Topspin', back: 'Kesme', flat: 'Düz', smash: 'Smaç' };
@@ -57,7 +61,8 @@ export class PingPongGame {
         ...p, idx: i,
         x: homeX, z: sg * (HALF_L + PP.BACK), vx: 0, vz: 0,
         tx: homeX, tz: sg * (HALF_L + PP.BACK), homeX, homeZ: sg * (HALF_L + PP.BACK),
-        speed: p.human ? 3.6 : 2.6 + this.skill * 1.2,
+        speed: p.human ? PP.HUMAN_SPEED : 2.6 + this.skill * 1.2,
+        grip: null, paddleQ: null,
         plan: null, pending: null,
         anim: { swingStart: -10, swingType: 'fh', runPhase: 0, moving: 0, celebrate: -10, sad: -10, tossT: null },
       };
@@ -94,11 +99,21 @@ export class PingPongGame {
   /* ------------------------------------------------------------ dış giriş */
 
   /** İnsan vuruşu. spin: 'top'|'back'|'flat', face: raket açısı (°, + açık) ya da null. age: gecikme (sn) */
-  swing(playerIdx, { power = 0.6, spin = 'flat', face = null } = {}, age = 0) {
+  /**
+   * İnsan vuruşu. stroke: telefonla yapılan vuruş türü 'fh'|'bh' (yoksa kontrol edilmez),
+   * aim: telefonun ölçtüğü nişan −1 (sol) .. +1 (sağ) (yoksa yön zamanlamadan).
+   */
+  swing(playerIdx, { power = 0.6, spin = 'flat', face = null, stroke = null, aim = null } = {}, age = 0) {
     const p = this.players[playerIdx];
     if (!p) return;
     const ts = this.time - age;
-    const params = { power: clamp(+power || 0.6, 0, 1.2), spin: ['top', 'back', 'flat'].includes(spin) ? spin : 'flat', face: Number.isFinite(face) ? face : null };
+    const params = {
+      power: clamp(+power || 0.6, 0, 1.2), spin: ['top', 'back', 'flat'].includes(spin) ? spin : 'flat',
+      face: Number.isFinite(face) ? face : null,
+      stroke: stroke === 'fh' || stroke === 'bh' ? stroke : null,
+      aim: Number.isFinite(aim) ? clamp(aim, -1, 1) : null,
+    };
+    if (params.stroke) this.setGrip(playerIdx, params.stroke, { fromSwing: true });
 
     if (this.phase === 'serve_ready' && p === this.server && !this.training) { this.toss(age); return; }
     if (this.phase === 'toss' && p === this.server) {
@@ -121,6 +136,12 @@ export class PingPongGame {
       return;
     }
     plan.burned = true;
+    // ters tutuş: top backhand'ine geldi ama forehand salladın (ya da tersi) → ıska
+    if (params.stroke && plan.side !== 'sm' && params.stroke !== plan.side) {
+      this.startSwingAnim(p, params.stroke);
+      this.emit('swing', { player: p.idx, result: 'wrongside', need: plan.side });
+      return;
+    }
     const hp = { rel, ...params };
     if (rel <= 0) {
       if (this.time < plan.t) {
@@ -361,7 +382,7 @@ export class PingPongGame {
     };
   }
 
-  doHit(p, { rel = 0, power = 0.6, spin = 'flat', face = null }, cpuAim = null, opts = {}) {
+  doHit(p, { rel = 0, power = 0.6, spin = 'flat', face = null, aim: aimIn = null }, cpuAim = null, opts = {}) {
     const plan = p.plan;
     const side = plan ? plan.side : 'fh';
     const b = this.ball;
@@ -371,7 +392,10 @@ export class PingPongGame {
     else {
       const tn = clamp(rel / PP.TIMING_SCALE, -1, 1);
       const hs = p.hand === 'L' ? -1 : 1;
-      aim = clamp(tn * (side === 'bh' ? -1 : 1) * hs + gauss() * 0.06, -1, 1);
+      const timingAim = tn * (side === 'bh' ? -1 : 1) * hs;
+      // telefon nişanı varsa yönü o belirler, zamanlama biraz katkı verir
+      aim = aimIn != null ? aimIn * (1 - PP.AIM_TIMING * 0.4) + timingAim * PP.AIM_TIMING : timingAim;
+      aim = clamp(aim + gauss() * 0.06, -1, 1);
       quality = clamp(1 - Math.abs(rel) / (rel < 0 ? PP.EARLY_WINDOW : PP.LATE_WINDOW), 0, 1);
     }
     const smash = side === 'sm' && power > 0.55;
@@ -577,6 +601,7 @@ export class PingPongGame {
     const R = this.rally;
     const rt = 1 - R.lastTeam, rs = teamSign(rt);
     const pred = predict(this.ball, 2.5);
+    this.pred = null;
     const tb = pred.events.filter((e) => e.type === 'table');
     const need = R.serve ? 2 : 1;
     const land = tb[need - 1];
@@ -589,6 +614,7 @@ export class PingPongGame {
     let best = null;
     for (const p of this.nextHitters(rt)) {
       const c = this.bestCandidate(p, pred.path, rs, land.t);
+      this.pred = { path: pred.path, tLand: land.t, rs, t0: this.time };
       if (!c) continue;
       const score = c.late > 0 ? 100 + c.late : c.t;
       if (!best || score < best.score) best = { p, c, score };
@@ -607,8 +633,36 @@ export class PingPongGame {
     if (p.human) this.emit('cue', { player: p.idx, on: true, eta: c.t, side: c.side });
   }
 
+  /**
+   * Tutuş değişti (telefondan canlı). İnsan oyuncuya gelen topun planı, temasa yeterince zaman varsa,
+   * yeni tutuşun tarafına göre yeniden yapılır (karakter o tarafa yerleşmeye çalışır).
+   */
+  setGrip(idx, grip, { fromSwing = false } = {}) {
+    const p = this.players[idx];
+    if (!p || (grip !== 'fh' && grip !== 'bh')) return;
+    const was = p.grip;
+    p.grip = grip;
+    if (fromSwing || was === grip || !p.human || !p.plan || p.plan.burned || !this.pred || this.phase !== 'rally') return;
+    if (p.plan.t - this.time < PP.REPLAN_MIN) return;
+    const off = this.time - this.pred.t0;
+    const path = this.pred.path.filter((q) => q.t > off + 0.02).map((q) => ({ ...q, t: q.t - off }));
+    const c = this.bestCandidate(p, path, this.pred.rs, this.pred.tLand - off);
+    if (!c || c.side === p.plan.side) return;
+    Object.assign(p.plan, { t: this.time + c.t, side: c.side, bx: c.x, by: c.y, bz: c.z });
+    p.tx = c.bodyX; p.tz = c.bodyZ;
+    this.emit('cue', { player: p.idx, on: true, eta: c.t, side: c.side, replan: true });
+  }
+
+  /** Canlı raket yönelimi (oyuncu çerçevesinde; renderer okur) */
+  setPaddle(idx, q, grip) {
+    const p = this.players[idx];
+    if (!p) return;
+    if (Array.isArray(q) && q.length === 4 && q.every(Number.isFinite)) { p.paddleQ = q; p.paddleT = this.time; }
+    if (grip) this.setGrip(idx, grip);
+  }
+
   bestCandidate(p, path, rs, tLand) {
-    const reaction = p.human ? 0.06 : 0.16 - this.skill * 0.08;
+    const reaction = p.human ? 0.1 : 0.16 - this.skill * 0.08;
     let best = null, bestScore = Infinity, fallback = null, fallbackLate = Infinity;
     for (let i = 0; i < path.length; i += 2) {
       const s = path[i];
@@ -629,7 +683,9 @@ export class PingPongGame {
         if (reachErr > PP.REACH * 0.8) continue;
         const dist = Math.hypot(bodyX - p.x, bodyZ - p.z);
         const late = dist / p.speed + reaction - s.t;
-        const bias = side === 'fh' ? 0 : side === 'sm' ? -0.15 : 0.12;
+        let bias = side === 'fh' ? 0 : side === 'sm' ? -0.15 : 0.12;
+        // insan: telefonda tuttuğun tarafa yerleşir (yetişebildiği sürece)
+        if (p.human && p.grip && side !== 'sm') bias = side === p.grip ? -PP.GRIP_BIAS : PP.GRIP_BIAS;
         if (late <= 0) {
           // tepe noktasına yakın ve rahat yükseklikte vurmak en iyisi
           const score = Math.abs(hy - 0.28) + Math.abs(s.vy) * 0.05 + s.t * 0.15 + bias + Math.max(0, Math.abs(s.z) - HALF_L - 1.2) * 0.5;

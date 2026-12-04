@@ -300,3 +300,73 @@ test('antrenman: top makinesi sürekli top atar, seri sayılır', () => seeded(4
 }));
 
 void HALF_W; void NET_H;
+
+/* -------------------------------------------- tutuş ve nişan (2. tur) */
+
+test('tutuş: ters tarafla sallamak ıska; doğru tarafla vurulur', () => seeded(31, () => {
+  let wrong = 0, ok = 0;
+  for (let i = 0; i < 10; i++) {
+    const g = humanGame();
+    assert.ok(waitForPlan(g));
+    const h = g.players[0];
+    const need = h.plan.side;
+    if (need === 'sm') continue;
+    const other = need === 'fh' ? 'bh' : 'fh';
+    let res = null;
+    g.on('swing', (e) => { if (e.player === 0) res = e; });
+    while (g.time < h.plan.t - 0.03) g.update(1 / 240);
+    g.swing(0, { power: 0.6, spin: 'flat', face: 0, stroke: other }, 0);
+    if (res && res.result === 'wrongside' && res.need === need) wrong++;
+    const g3 = humanGame();
+    assert.ok(waitForPlan(g3));
+    const r = hitAndSee(g3, { power: 0.6, spin: 'flat', face: (sIn) => idealFace(sIn, 0.08), stroke: g3.players[0].plan.side });
+    if (r.hit) ok++;
+  }
+  assert.ok(wrong >= 9, `ters taraf ıska: ${wrong}`);
+  assert.ok(ok >= 9, `doğru taraf vuruş: ${ok}`);
+}));
+
+test('tutuş: karakter telefondaki tutuşun tarafına yerleşir (yetişebildiğinde)', () => seeded(41, () => {
+  const count = { fh: 0, bh: 0 };
+  for (const grip of ['fh', 'bh']) {
+    for (let i = 0; i < 12; i++) {
+      const g = humanGame();
+      g.setGrip(0, grip);
+      if (waitForPlan(g) && g.players[0].plan.side === grip) count[grip]++;
+    }
+  }
+  assert.ok(count.fh >= 9, `forehand tutuşta forehand'den: ${count.fh}/12`);
+  assert.ok(count.bh >= 9, `backhand tutuşta backhand'den: ${count.bh}/12`);
+}));
+
+test('tutuş: top gelirken tutuşu değiştirince plan yeni tarafa geçer', () => seeded(43, () => {
+  let switched = 0, tried = 0;
+  for (let i = 0; i < 10; i++) {
+    const g = humanGame();
+    g.setGrip(0, 'fh');
+    const plan = waitForPlan(g);
+    if (!plan || plan.t - g.time < 0.3 || plan.side !== 'fh') continue;
+    tried++;
+    g.setGrip(0, 'bh');
+    if (g.players[0].plan.side === 'bh') switched++;
+  }
+  assert.ok(tried >= 5);
+  assert.ok(switched >= tried - 1, `${switched}/${tried}`);
+}));
+
+test('nişan: telefon sağa nişan alırsa top rakibin sağına (vuranın sağına), sola alırsa soluna düşer', () => seeded(47, () => {
+  const xs = { r: [], l: [] };
+  for (let i = 0; i < 8; i++) {
+    for (const [k, aim] of [['r', 0.9], ['l', -0.9]]) {
+      const g = humanGame();
+      assert.ok(waitForPlan(g));
+      const r = hitAndSee(g, { power: 0.6, spin: 'flat', face: (sIn) => idealFace(sIn, 0.08), aim });
+      if (r.landing && r.landing.in) xs[k].push(r.landing.x);
+    }
+  }
+  // takım 0 için sağ = +x
+  const avg = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+  assert.ok(xs.r.length >= 6 && xs.l.length >= 6);
+  assert.ok(avg(xs.r) > 0.3, `sağ ortalama x ${avg(xs.r).toFixed(2)}`);
+  assert.ok(avg(xs.l) < -0.3, `sol ortalama x ${avg(xs.l).toFixed(2)}`);
+}));
