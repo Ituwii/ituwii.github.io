@@ -26,7 +26,7 @@ https://ituwii.github.io. Ana depo `ituwii/ituwii.github.io`, dal `main`. Eski a
 
 ## Yarım iş
 
-Yok.
+- **🏓 Masa tenisi (2026-12-04, dal `claude/masa-tenisi`):** tasarım `docs/oyunlar/masatenisi.md`. Bitti: `js/games/pingpong/{constants,ball,scoring,game}.js`, `js/controller/pingpong.js`, testler `tests/pingpong*.test.mjs` (26 test geçiyor). Sırada: `render.js` (bölünmüş ekran), `js/host/pingpong.js`, host/play HTML bağlama, Playwright, belgeler, yayın.
 
 ## 🎨 Son grafik işi: boks düşme, yüz, zil (2026-12-04, yayında)
 
