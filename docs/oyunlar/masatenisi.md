@@ -28,7 +28,7 @@
 |---|---|
 | Telefonu küçük bir raket gibi tut: alt ucundan kavra, ekran raketin yüzü | — |
 | Top gelince bir kez salla | Vuruş. Her topa tek hak (rastgele sallama cezalı) |
-| Erken / geç sallamak | Yön: forehand'de erken = çapraz, geç = paralel (tenis gibi) |
+| Erken / geç sallamak | Yöne küçük katkı (telefon nişanı yoksa tek belirleyici). Asıl yön: nişan (aşağıda 2. tur) |
 | Hızlı sallamak | Güç: top daha hızlı ve derin |
 | Aşağıdan yukarı sallamak | Topspin: top hızlı, inişte kıvrılır, sekince hızlanır |
 | Yukarıdan aşağı sallamak | Kesme: yavaş, alçak, sekince yavaşlar |
@@ -41,6 +41,23 @@
 - **İdeal açı:** `ideal = −18° × gelen falso − 12° × kendi falson` (falso −1..+1). Gerçekteki gibi: topspin gelen topu kapalı yüzle karşıla, kesme gelen topu açık yüzle; topspin vurmak için yüzü kapat, kesmek için aç.
 - Lobide **"Raket açısı"** seçimi tolerans verir: Kolay ±25°, Orta ±15°, Gerçekçi ±8°. Tolerans içinde açı topu etkilemez. Dışındaki her derece kalkış açısını 0,55° değiştirir; top gerçekten fileye ya da dışarı gider (fizikle).
 - Telefon her vuruştan sonra açıyı gösterir: "Raket 22° açık (ideal 8°)".
+
+## 2. tur (2026-12-04): tutuş, nişan, canlı raket — "videodaki gibi"
+
+Kullanıcı bir Switch Sports masa tenisi videosu gösterdi. Mekanikler ve his hedeflendi; görünüm özgün kaldı.
+
+| Telefonda | Oyunda |
+|---|---|
+| Raketi forehand ya da backhand **tutmak** (canlı) | Karakter topu o tarafına alacak şekilde yerleşir (yetişebildiği kadar). Ekrandaki raket telefonu birebir izler |
+| Top gelirken tutuşu değiştirmek | Temasa ≥ 0.14 sn varsa plan yeni tarafa geçer (`setGrip` → yeniden planlama) |
+| Topun geldiği tarafın tersiyle sallamak | **Iska** ("Ters taraf: backhand gerekiyordu!") |
+| Raket yüzünü / savurmayı sağa-sola yöneltmek | Nişan: telefonun ölçtüğü `aim` (−1 sol … +1 sağ) yönü belirler; zamanlama %25 katkı verir |
+
+- **Kalibrasyon (15 sn, kişiye özel, `salla.ppcal.<ad>`):** 3 düz forehand + 3 düz backhand (ekranın ortasına). Öğrenilen: hangi telefon yüzü forehand (`fhFace`), ileri yön F, her vuruş türünün "düz" yüz/savurma açıları. iPad'de resimli talimat (`js/host/ppcal.js`, boks paneli `item.kit` ile ortak).
+  - Maç başında kalibrasyonsuz insan varsa maç bekler; iPad'de "Beklemeden başla" (`ttcalskip` telefonda kalibrasyonu kapatır; ilk vuruş "düz" sayılır).
+  - Lobide her oyuncu için "✅ kalibre 14:32 / ⏳ kalibrasyon gerekli"; telefonda "🏓 Raket kalibrasyonu" düğmesi.
+- **Sabitler** (`PP` in game.js): `HUMAN_SPEED` 2.8 m/s (eskiden 3.6; tutuş tarafına yerleşme sınırlı olsun), `GRIP_BIAS` 0.6, `AIM_TIMING` 0.25, `REPLAN_MIN` 0.14 sn. Telefonda (`PADDLE`): `gripOn` 0.25, `aimFull` 25°, `aimFace` 0.7, `fAdapt` 0.04.
+- **Görünüm:** Boğaz kıyısında açık hava stadı (`venue.js`), videodaki gibi arkadan-yukarıdan kamera, hayalet kendi karakter (opaklık 0.24) ve opak büyük raket, falsoya göre renkli şerit iz (topspin turuncu, kesme mavi, düz beyaz, smaç sarı, servis mor), geniş çömelik duruş. Ayrıntı `docs/GRAFIK.md`.
 
 ## Fizik (`js/games/pingpong/ball.js`)
 

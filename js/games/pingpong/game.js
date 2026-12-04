@@ -200,7 +200,8 @@ export class PingPongGame {
     this.phaseT += dt;
     switch (this.phase) {
       case 'intro':
-        if (this.phaseT > 2.0) this.setupServe();
+        // hold: kalibrasyon bekleniyor (host ayarlar)
+        if (this.phaseT > 2.0 && !this.hold) this.setupServe();
         break;
       case 'serve_ready': {
         const s = this.server;

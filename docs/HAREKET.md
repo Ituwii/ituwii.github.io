@@ -157,7 +157,16 @@ Telefon yumrukta tutulur, ekrana bakılmaz. Bu yüzden `MotionCal`'ın ivme işa
 - **Raket yüzü açısı:** tepe anında cihaz z ekseninin (ekran normali) dünyadaki yönü. Hareket yönüne bakan yüz vuran yüzdür (ekran / arka). Açı = asin(vuran yüz normali · yukarı): + açık, − kapalı. Sentetik testte ±6° doğrulukta.
 - **Oyundaki etkisi** (`docs/oyunlar/masatenisi.md`): ideal açı `−18°·gelen falso − 12°·kendi falson`. Lobideki toleransın (±25 / ±15 / ±8°) dışındaki her derece kalkış açısını 0.55° değiştirir.
 - **Zamanlama (iPad):** erken pencere 0.24 sn, geç 0.17 sn, `TIMING_SCALE` 0.12 sn; tek hak; en fazla 0.3 sn gecikme geri sarılır. Servis: ilk sallama atar, ideal vuruş atıştan 0.45 sn sonra (top düşerken).
-- **Gerçek telefonda doğrulanmadı:** açının işareti (açık/kapalı ters mi), falso eşiği, sallama eşiği.
+- **Tutuş ve nişan (2. tur, 2026-12-04):**
+  - Kalibrasyon (3 düz forehand + 3 düz backhand) hangi telefon yüzünün forehand olduğunu (`fhFace`) ve ileri yönü F'yi öğrenir: düz vuruşlarda iki yüzün de normali masaya bakar, ortalamaları F'dir. Her tür için "düz" yüz ve savurma açısı (`base`) saklanır.
+  - Canlı tutuş: forehand yüzü normali · F > 0.25 → forehand, < −0.25 → backhand (histerezis).
+  - Vuruş türü: hareket yönüne bakan yüz forehand yüzü mü.
+  - Nişan: `0.7 × (yüz yatay açısı − düz) + 0.3 × (savurma yatay açısı − düz)`, 25° = tam köşe. + sağa.
+  - Jiroskobun yatay kayması: her vuruşta F, vuruşun yüz açısı kadarın %4'ü yönünde döner (ortalamada vuruşlar ileri gider).
+  - Kalibrasyonsuz ya da sayfa yeniden açılınca: F ilk vuruştan kurulur (o vuruş "düz" sayılır).
+  - Canlı raket yönelimi `paddlePose()`: oyuncu çerçevesinde (x sağ, y yukarı, z geri) kuaterniyon, raket yerel y = baş, z = forehand yüzü. Saniyede 20 kez `ttpose`.
+  - Sentetik testte: düz vuruş nişanı |aim| ≤ 0.2, 18° sağa/sola ≥ 0.45; tutuş değişimi doğru; üç farklı tutuş/yön.
+- **Gerçek telefonda doğrulanmadı:** açının işareti (açık/kapalı ters mi), falso eşiği, sallama eşiği, nişanın hassasiyeti (25° = köşe fazla mı az mı), canlı tutuş eşiği, yatay kaymanın maç boyunca etkisi.
 
 ## Gerçek cihaz verisi (en önemli eksik)
 

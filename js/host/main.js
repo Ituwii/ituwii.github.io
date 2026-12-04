@@ -8,6 +8,7 @@ import { createGolf, wireGolf, golfMessage, golfTurnFor } from './golf.js';
 import { createBoxing, wireBoxing, boxingMessage } from './boxing.js';
 import { renderCalPanel } from './boxcal.js';
 import { createPingPong, wirePingPong, pingpongMessage } from './pingpong.js';
+import { PP_KIT } from './ppcal.js';
 import { BUILD, watchVersion, showUpdateBanner } from '../core/version.js';
 
 const $ = (s) => document.querySelector(s);
@@ -216,11 +217,30 @@ function handleMsg(connId, msg) {
       if (!state.playing) renderLobby();
       break;
     }
-    case 'ttswing': {
+    case 'ttswing': case 'ttpose': {
       if (!m || !state.game || state.sport !== 'pingpong' || !state.playing) return;
       const p = state.game.players.find((q) => q.cid === m.cid);
       if (!p) return;
       pingpongMessage(state.game, p.idx, msg, Math.min(0.3, (m.rtt || 30) / 2000));
+      break;
+    }
+    case 'ttcal': {
+      if (!m) return;
+      const was = m.ppcal;
+      m.ppcal = ['ok', 'need', 'running'].includes(msg.state) ? msg.state : 'need';
+      m.ppcalAt = +msg.at || null;
+      if (m.ppcal !== 'running') m.ppcalStep = null;
+      if (was === 'running' && m.ppcal === 'ok') { m.ppcalDoneAt = performance.now(); setTimeout(refreshCalPanel, 2600); }
+      refreshCalPanel();
+      if (state.playing && state.sport === 'pingpong') { if (state.ppCtx) state.ppCtx.onCal(); } else renderLobby();
+      break;
+    }
+    case 'ttcalstep': {
+      if (!m || !msg.step) return;
+      const s = msg.step;
+      m.ppcalStep = { idx: +s.idx || 0, n: +s.n || 2, id: String(s.id), kind: 'swing', title: String(s.title || ''), text: String(s.text || ''), count: +s.count || 0, need: +s.need || 0, hold: 0, error: s.error ? String(s.error) : null };
+      m.ppcal = 'running';
+      refreshCalPanel();
       break;
     }
     case 'swing': {
@@ -356,10 +376,12 @@ function boxGroups() {
 /** Kalibrasyon yapan telefonların resimli talimatı (iPad ekranında) */
 function refreshCalPanel() {
   const now = performance.now();
-  const items = [...state.members.values()]
-    .filter((m) => m.connected && ((m.cal === 'running' && m.calStep) || (m.calDoneAt && now - m.calDoneAt < 2500)))
-    .sort((a, b) => a.joinedAt - b.joinedAt)
-    .map((m) => ({ cid: m.cid, name: m.name, color: m.color, hand: m.hand, step: m.calStep, done: m.cal === 'ok' }));
+  const ms = [...state.members.values()].filter((m) => m.connected).sort((a, b) => a.joinedAt - b.joinedAt);
+  const items = [];
+  for (const m of ms) {
+    if ((m.cal === 'running' && m.calStep) || (m.calDoneAt && now - m.calDoneAt < 2500)) items.push({ cid: m.cid, name: m.name, color: m.color, hand: m.hand, step: m.calStep, done: m.cal === 'ok' });
+    if ((m.ppcal === 'running' && m.ppcalStep) || (m.ppcalDoneAt && now - m.ppcalDoneAt < 2500)) items.push({ cid: m.cid + ':pp', name: m.name, color: m.color, hand: m.hand, step: m.ppcalStep, done: m.ppcal === 'ok', kit: PP_KIT });
+  }
   renderCalPanel($('#bxCalPanel'), items);
 }
 
@@ -388,7 +410,10 @@ function slotHtml(m, i, team) {
     return `<div class="slot cpu"><div class="av" style="background:#334155">🤖</div><div class="nm">${CPU_NAMES[team * 2 + i]}<small>CPU · telefon bekleniyor</small></div></div>`;
   }
   const ping = (m.rtt ? `${Math.round(m.rtt / 2)} ms` : '…') + (m.kind === 'relay' ? ' · sunucu' : m.kind === 'p2p' ? ' · doğrudan' : '');
-  return `<button class="slot human" data-cid="${esc(m.cid)}"><div class="av" style="background:${m.color}">${esc(m.name[0] || '?').toUpperCase()}</div><div class="nm">${esc(m.name)}<small>${m.hand === 'L' ? 'Solak · ' : ''}📶 ${ping} · takım değiştirmek için dokun</small></div></button>`;
+  const hhmm = (t) => (t ? new Date(t).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) : '');
+  const cal = state.sport === 'pingpong' ? ` · ${m.ppcal === 'ok' ? `✅ kalibre ${hhmm(m.ppcalAt)}` : m.ppcal === 'running' ? '🔄 kalibre ediyor' : '⏳ kalibrasyon gerekli'}` : '';
+  const stale = m.stale ? '<b class="stale">⚠️ Eski sürüm: telefonda yenile</b>' : '';
+  return `<button class="slot human" data-cid="${esc(m.cid)}"><div class="av" style="background:${m.color}">${esc(m.name[0] || '?').toUpperCase()}</div><div class="nm">${esc(m.name)}<small>${m.hand === 'L' ? 'Solak · ' : ''}📶 ${ping}${cal} · takım değiştirmek için dokun</small>${stale}</div></button>`;
 }
 
 function renderLobby(soft = false) {
@@ -636,11 +661,13 @@ function startPingPong() {
   state.renderer = renderer;
   state.playing = true;
   const alive = () => state.playing && state.game === game;
-  wirePingPong(game, renderer, {
+  state.ppCtx = {
     send, memberOf, showCall, showPrompt, alive, format: state.ppformat,
+    calState: (cid) => { const m = state.members.get(cid); return m && m.connected ? m.ppcal || 'need' : 'ok'; },
     rematch: () => startMatch(),
     backToLobby: () => backToLobby(),
-  });
+  };
+  wirePingPong(game, renderer, state.ppCtx);
   keepAwake();
   for (const m of state.members.values()) {
     send(m, { t: 'phase', phase: game.players.some((p) => p.cid === m.cid) ? 'game' : 'spectate', sport: 'pingpong' });
@@ -949,6 +976,8 @@ function backToLobby() {
   $('#game').classList.remove('boxing');
   showPrompt('');
   state.boxCtx = null;
+  state.ppCtx = null;
+  $('#ppWait').classList.add('hidden');
   $('#scoreboard').classList.remove('hidden');
   if (state.renderer) { state.renderer.dispose(); state.renderer = null; }
   $('#game').classList.add('hidden');

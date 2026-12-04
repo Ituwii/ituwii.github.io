@@ -118,10 +118,40 @@ const angTxt = (x) => `${Math.abs(x)}° ${x >= 0 ? 'açık' : 'kapalı'}`;
 const paddle = new PaddleSwing({
   onSwing(s) {
     if (!client || sport !== 'pingpong') return;
-    client.send({ t: 'ttswing', power: s.power, spin: s.spin, face: s.fake ? null : s.face });
-    $('#lastSwing').textContent = `${SPIN_TR[s.spin]} · %${Math.round(s.power * 100)}${s.fake ? '' : ` · raket ${angTxt(s.face)}`}`;
+    client.send({ t: 'ttswing', power: s.power, spin: s.spin, face: s.fake ? null : s.face, stroke: s.stroke, aim: s.aim });
+    const yon = Math.abs(s.aim) < 0.15 ? 'orta' : s.aim > 0 ? `sağa %${Math.round(s.aim * 100)}` : `sola %${Math.round(-s.aim * 100)}`;
+    $('#lastSwing').textContent = `${s.stroke === 'bh' ? 'Backhand' : 'Forehand'} · ${SPIN_TR[s.spin]} · %${Math.round(s.power * 100)} · ${yon}${s.fake ? '' : ` · raket ${angTxt(s.face)}`}`;
   },
-});
+  onGrip(g) { if (sport === 'pingpong') $('#meNet').dataset.grip = g; },
+  onCalStep(st) {
+    sendPP({ t: 'ttcalstep', step: st });
+    setPad(`🏓 ${st.title}`, `${st.text}\nAlgılanan: ${st.count}/${st.need}${st.error ? `\n⚠️ ${st.error}` : ''}`, 'serve');
+    if (st.error) vibrate(120); else if (st.count) vibrate(30);
+  },
+  onCalDone() {
+    sendPPCal();
+    setPad('Kalibrasyon tamam ✅', 'Forehand / backhand ve nişan ayarlandı. Bol şans!');
+    vibrate([40, 60, 40]);
+    paintPPCal();
+  },
+}, { owner: store.get('name', '') });
+function sendPP(msg) { if (client && client.connected !== false) client.send(msg); }
+function sendPPCal() {
+  const d = paddle.data;
+  sendPP({ t: 'ttcal', state: paddle.calib ? 'running' : d ? 'ok' : 'need', at: d ? d.at : null, id: d ? d.id : null });
+}
+function paintPPCal() {
+  $('#ppCalBtn').classList.toggle('hidden', sport !== 'pingpong' || !!paddle.calib || (phase !== 'lobby' && phase !== 'game'));
+  $('#ppCalBtn').textContent = paddle.calibrated ? '🏓 Yeniden kalibre et (15 sn)' : '🏓 Raket kalibrasyonu (15 sn)';
+}
+function startPPCal() { paddle.startCalibration(); sendPPCal(); paintPPCal(); }
+$('#ppCalBtn').addEventListener('click', () => { unlockAudio(); startPPCal(); });
+// canlı raket yönü: iPad'deki raket telefonu birebir izlesin (saniyede 20)
+setInterval(() => {
+  if (!client || sport !== 'pingpong' || phase !== 'game' || paddle.calib) return;
+  const q = paddle.paddlePose();
+  if (q) sendPP({ t: 'ttpose', q: q.map((x) => Math.round(x * 100) / 100), g: paddle.grip });
+}, 50);
 const sens = store.get('sens', 0.5);
 $('#sens').value = sens;
 detector.setSensitivity(sens);
@@ -151,7 +181,7 @@ function start(code, granted) {
       everConnected = true;
       $('#meNet').textContent = `Bağlandı · ${linkLabel()}`;
       client.send({ t: 'hello', cid, name: me.name, color, hand, v: BUILD });
-      sendBoxCal();
+      sendBoxCal(); sendPPCal();
     },
     onStage(text) {
       if (!client || !client.connected) { $('#meNet').textContent = text; }
@@ -207,6 +237,7 @@ function onMsg(msg) {
     case 'welcome':
       me.name = msg.name; me.color = msg.color; color = msg.color;
       box.setOwner(msg.name); sendBoxCal(); paintBoxCal();
+      paddle.setOwner(msg.name); sendPPCal(); paintPPCal();
       store.set('color', color);
       paintMe();
       break;
@@ -215,12 +246,16 @@ function onMsg(msg) {
       if (msg.sport) sport = msg.sport;
       setSportView(sport === 'boxing' && (phase === 'lobby' || phase === 'game') ? 'boxing' : phase === 'game' && sport !== 'tennis' && sport !== 'pingpong' ? sport : null);
       $('#lobBtn').classList.toggle('hidden', sport === 'pingpong');
+      if (sport === 'pingpong' && phase === 'game' && !paddle.calibrated && !paddle.calib) startPPCal();
+      if (phase !== 'game' && phase !== 'lobby' && paddle.calib) { paddle.cancelCalibration(); sendPPCal(); }
       if (sport === 'boxing') onBoxPhase(msg);
       if (phase === 'game' && sport === 'golf') { $('#gBig').textContent = 'Golf başlıyor ⛳'; $('#gSub').textContent = 'Saha hazırlanıyor…'; setGolfEnabled(false); }
       if (phase === 'lobby') setPad('Lobidesin ✅', sport === 'bowling' ? 'Herkes katılınca oyunu başlat. Telefonu top gibi kavra.' : sport === 'golf' ? 'Herkes katılınca oyunu başlat. Telefonu golf sopası gibi iki elinle tut.' : sport === 'pingpong' ? 'Herkes katılınca maçı başlat. Telefonu küçük bir raket gibi alt ucundan tut: ekran raketin yüzü.' : 'Herkes katılınca iPad\'den ya da buradan maçı başlat. Telefonu raket sapı gibi tut.');
       else if (phase === 'game') setPad('Maç başlıyor!', 'Hazır ol…');
       else if (phase === 'spectate') setPad('İzleyicisin', 'Bu maçta yer yok, sonraki maçı bekle.');
       showButtons();
+      paintPPCal();
+      if (paddle.calib) paddle._calInfo();
       break;
     case 'lobby': {
       if (msg.sport) sport = msg.sport;
@@ -251,7 +286,8 @@ function onMsg(msg) {
       break;
     case 'cue':
       if (msg.on) {
-        setPad('VUR!', msg.side === 'bh' ? 'Top geliyor · backhand' : 'Top geliyor · forehand', 'cue');
+        if (sport === 'pingpong' && paddle.calib) break;
+        setPad('VUR!', sport === 'pingpong' ? (msg.side === 'bh' ? 'BACKHAND tarafına geliyor' : msg.side === 'sm' ? 'Yüksek top: SMAÇ!' : 'FOREHAND tarafına geliyor') : msg.side === 'bh' ? 'Top geliyor · backhand' : 'Top geliyor · forehand', 'cue');
         vibrate(15);
         clearTimeout(cueTimer);
         cueTimer = setTimeout(clearCue, Math.max(600, (msg.eta || 1) * 1000 + 400));
@@ -272,7 +308,8 @@ function onMsg(msg) {
         }
       } else {
         flash('miss');
-        const t = { early: 'Erken!', late: 'Geç!', miss: 'Iska!' }[msg.r] || 'Iska!';
+        const t = msg.r === 'wrongside' ? (msg.need === 'bh' ? 'Ters taraf: backhand gerekiyordu!' : 'Ters taraf: forehand gerekiyordu!') : { early: 'Erken!', late: 'Geç!', miss: 'Iska!' }[msg.r] || 'Iska!';
+        if (msg.r === 'wrongside') vibrate([60, 40, 60]);
         $('#lastSwing').textContent = t;
       }
       break;
@@ -286,6 +323,10 @@ function onMsg(msg) {
       clearCue();
       setPad(msg.won ? 'Sayı senin! 🎉' : 'Sayı rakibin', `${msg.text} ${msg.call}`);
       vibrate(msg.won ? [30, 60, 30] : 120);
+      break;
+    case 'ttcalskip':
+      if (paddle.calib) { paddle.cancelCalibration(); sendPPCal(); paintPPCal(); }
+      setPad('Kalibrasyonsuz oynuyorsun', 'İlk vuruşun "düz" sayılır. Maçtan sonra lobide kalibrasyonu yapabilirsin.');
       break;
     case 'bturn': onBowlTurn(msg); break;
     case 'stale': showUpdateBanner('Bu telefonda eski sürüm açık. Yenile, sonra yeniden bağlan.'); break;

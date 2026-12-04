@@ -149,7 +149,7 @@ h1, h2, h3 { margin: 0; }
 .ctl-top .who small { color: var(--muted); }
 .pad { flex: 1; min-height: 260px; border-radius: 26px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 22px; position: relative; overflow: hidden; border: 3px solid var(--card-b); transition: border-color .15s, background .15s; }
 .pad .big { font-size: 34px; font-weight: 900; line-height: 1.1; }
-.pad .sub { color: var(--muted); font-size: 17px; line-height: 1.4; }
+.pad .sub { color: var(--muted); font-size: 17px; line-height: 1.4; white-space: pre-line; }
 .pad.cue { border-color: var(--accent); background: rgba(198,244,50,.08); }
 .pad.serve { border-color: #60a5fa; background: rgba(96,165,250,.1); }
 .pad.flash-hit { animation: flashHit .35s; }
@@ -406,3 +406,10 @@ a.btn { text-decoration: none; color: inherit; }
 .bx-wait { background: rgba(8,12,22,.94) !important; position: absolute; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px 22px; text-align: center; pointer-events: auto; max-width: calc(100% - 32px); border: 2px solid var(--accent); }
 .bx-wait b { font-size: 22px; }
 .bx-wait span { color: #e2e8f0; font-weight: 700; }
+/* masa tenisi kalibrasyon figürü */
+.calfig .ppred { fill: #dc2626; stroke: #fecaca; stroke-width: 2; }
+.calfig .ppblack { fill: #111827; stroke: #64748b; stroke-width: 2; }
+.calfig .ppgrip { fill: #b07a45; }
+.calfig .pptable { fill: #1d4ed8; stroke: #e2e8f0; stroke-width: 2; }
+/* masa tenisi: kalibrasyon bekleme kartı, kalibrasyon panelinin üstünde kalsın */
+#ppWait { z-index: 60; position: fixed; }

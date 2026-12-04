@@ -107,6 +107,9 @@ export function calFigure(step, hand = 'R') {
  * Kalibrasyon yapan telefonların panelini çizer.
  * items: [{ cid, name, color, hand, step: {idx,n,id,kind,title,text,count,need,hold,error}, done }]
  */
+const BOX_KIT = { steps: STEPS, short: SHORT, tips: TIPS, figure: (id, hand) => calFigure(id, hand), note: 'Figür arkadan görünür: sen de aynı tarafa yap. Yeşil eldiven = telefonun.' };
+
+/** item.kit verilirse başka bir oyunun adımları/figürleri kullanılır (masa tenisi: js/host/ppcal.js) */
 export function renderCalPanel(el, items) {
   if (!items.length) { el.classList.add('hidden'); el.innerHTML = ''; return; }
   el.classList.remove('hidden');
@@ -115,22 +118,23 @@ export function renderCalPanel(el, items) {
   const keep = new Map([...el.querySelectorAll('.calcard')].map((c) => [c.dataset.key, c]));
   const html = items.map((it) => {
     const st = it.step || {};
+    const kit = it.kit || BOX_KIT;
     const key = `${it.cid}|${it.done ? 'done' : st.id}|${it.hand}`;
-    const prog = it.done ? 1 : st.kind === 'punch' ? (st.count || 0) / (st.need || 3) : st.hold || 0;
-    const dots = STEPS.map((s, i) => `<i class="${it.done || i < st.idx ? 'done' : i === st.idx ? 'cur' : ''}" title="${SHORT[s]}"></i>`).join('');
-    const fig = it.done ? '<div class="calok">✅</div>' : calFigure(st.id, it.hand);
+    const prog = it.done ? 1 : st.kind === 'punch' || st.kind === 'swing' ? (st.count || 0) / (st.need || 3) : st.hold || 0;
+    const dots = kit.steps.map((s, i) => `<i class="${it.done || i < st.idx ? 'done' : i === st.idx ? 'cur' : ''}" title="${kit.short[s]}"></i>`).join('');
+    const fig = it.done ? '<div class="calok">✅</div>' : kit.figure(st.id, it.hand);
     const status = it.done ? 'Kalibrasyon tamam! Hazırsın.'
-      : st.kind === 'punch' ? `Algılanan: ${st.count || 0} / ${st.need || 3}`
+      : st.kind === 'punch' || st.kind === 'swing' ? `Algılanan: ${st.count || 0} / ${st.need || 3}`
         : (st.hold || 0) > 0 ? 'Böyle kal… sabit dur' : 'Bu duruşa geç ve sabit dur';
     return { key, html: `<div class="calcard card" data-key="${esc(key)}">
       <div class="calhead"><i style="background:${it.color}"></i><b>${esc(it.name)}</b><span>${it.hand === 'L' ? 'sol el' : 'sağ el'} · ${it.done ? '' : `adım ${(st.idx || 0) + 1}/${st.n || 8}`}</span></div>
       <div class="caldots">${dots}</div>
       <div class="calbody">
-        <div class="calfigwrap" data-fig>${fig}${it.done ? '' : '<small>Figür arkadan görünür: sen de aynı tarafa yap. Yeşil eldiven = telefonun.</small>'}</div>
+        <div class="calfigwrap" data-fig>${fig}${it.done ? '' : `<small>${esc(kit.note)}</small>`}</div>
         <div class="caltext">
           <h3>${it.done ? 'Hazır!' : esc(st.title || '')}</h3>
           <p class="calmain">${it.done ? 'Telefon ayarlarını kaydetti.' : esc(st.text || '')}</p>
-          <p class="caltip">${it.done ? '' : esc(TIPS[st.id] || '')}</p>
+          <p class="caltip">${it.done ? '' : esc(kit.tips[st.id] || '')}</p>
           <div class="calbar"><i style="width:${Math.round(prog * 100)}%"></i></div>
           <div class="calstatus">${status}</div>
           ${st.error && !it.done ? `<div class="calerr">⚠️ ${esc(st.error)}</div>` : ''}

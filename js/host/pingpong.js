@@ -16,9 +16,17 @@ export function createPingPong(canvas, opts) {
 
 /** Telefondan gelen `ttswing` → oyun */
 export function pingpongMessage(game, idx, msg, age) {
+  if (msg.t === 'ttpose') {
+    const q = Array.isArray(msg.q) ? msg.q.slice(0, 4).map(Number) : null;
+    game.setPaddle(idx, q, msg.g === 'fh' || msg.g === 'bh' ? msg.g : null);
+    return;
+  }
   if (msg.t !== 'ttswing') return;
-  const face = msg.face == null || !Number.isFinite(+msg.face) ? null : Math.max(-90, Math.min(90, +msg.face));
-  game.swing(idx, { power: +msg.power || 0.6, spin: msg.spin, face }, age);
+  const num = (v, lo, hi) => (v == null || !Number.isFinite(+v) ? null : Math.max(lo, Math.min(hi, +v)));
+  game.swing(idx, {
+    power: +msg.power || 0.6, spin: msg.spin, face: num(msg.face, -90, 90),
+    stroke: msg.stroke, aim: num(msg.aim, -1, 1),
+  }, age);
 }
 
 export function faceText(f) {
@@ -54,19 +62,20 @@ export function wirePingPong(g, R, ctx) {
   g.on('swing', (e) => {
     const p = g.players[e.player];
     if (e.result === 'hit') {
-      if (e.smash) R.popup('SMAÇ!', '#fde047', p.x, 2.4, p.z, 1);
-      else if (p.human && e.face && e.face.verdict !== 'ok') R.popup(e.face.verdict === 'open' ? 'Raket açık!' : 'Raket kapalı!', '#fca5a5', p.x, 2.3, p.z, 0.8);
-      else if (p.human && e.quality > 0.85) R.popup('MÜKEMMEL!', '#bef264', p.x, 2.4, p.z, 0.9);
+      if (e.smash) R.popup('SMAÇ!', '#fde047', p.x, 1.9, p.z, 1);
+      else if (p.human && e.face && e.face.verdict !== 'ok') R.popup(e.face.verdict === 'open' ? 'Raket açık!' : 'Raket kapalı!', '#fca5a5', p.x, 1.85, p.z, 0.8);
+      else if (p.human && e.quality > 0.85) R.popup('MÜKEMMEL!', '#bef264', p.x, 1.9, p.z, 0.9);
       if (p.human && e.rel != null) {
         const ms = Math.round(e.rel * 1000);
         send(memberOf(p), { t: 'timing', ms, q: e.quality });
-        if (g.training) R.popup(Math.abs(ms) <= 20 ? 'tam zamanında' : `${Math.abs(ms)} ms ${ms < 0 ? 'erken' : 'geç'}`, '#e2e8f0', p.x, 2.0, p.z, 0.65);
+        if (g.training) R.popup(Math.abs(ms) <= 20 ? 'tam zamanında' : `${Math.abs(ms)} ms ${ms < 0 ? 'erken' : 'geç'}`, '#e2e8f0', p.x, 1.7, p.z, 0.65);
       }
       if (g.training) renderScore();
       return;
     }
     sfx.whoosh();
-    send(memberOf(p), { t: 'result', r: e.result });
+    if (e.result === 'wrongside' && p.human) R.popup(e.need === 'bh' ? 'Backhand gerekiyordu!' : 'Forehand gerekiyordu!', '#fca5a5', p.x, 1.85, p.z, 0.8);
+    send(memberOf(p), { t: 'result', r: e.result, need: e.need });
   });
   g.on('cue', (e) => send(memberOf(g.players[e.player]), { t: 'cue', on: e.on, eta: e.eta, side: e.side }));
   g.on('serve_ready', (e) => {
@@ -98,6 +107,26 @@ export function wirePingPong(g, R, ctx) {
     showOver(g, e, ctx);
     for (const p of g.players) send(memberOf(p), { t: 'over', won: p.team === e.team, winner: e.name });
   });
+  // kalibrasyonsuz insan oyuncu varsa maç başlamadan bekler (telefon kalibrasyonu kendisi açar)
+  const wait = $('#ppWait');
+  ctx.onCal = () => {
+    if (!ctx.alive()) return;
+    const need = g.players.filter((p) => p.human && p.cid && ctx.calState(p.cid) !== 'ok');
+    const waiting = g.phase === 'intro' && need.length > 0 && !g.skipCal;
+    g.hold = waiting;
+    wait.classList.toggle('hidden', !waiting);
+    if (waiting) {
+      wait.innerHTML = `<b>⏳ Kalibrasyon bekleniyor</b><span>${need.map((p) => esc(p.name)).join(', ')}: telefondaki 15 sn'lik kalibrasyonu yap (3 forehand + 3 backhand).</span><button class="btn" type="button" data-skipcal>Beklemeden başla</button>`;
+    }
+  };
+  wait.onclick = (e) => {
+    if (!e.target.closest('[data-skipcal]')) return;
+    g.skipCal = true;
+    // kalibrasyonu yarıda bırakan telefonlar oyuna dönsün (sonra ⚙️ / lobiden yapılabilir)
+    for (const p of g.players) if (p.human && p.cid && ctx.calState(p.cid) !== 'ok') send(memberOf(p), { t: 'ttcalskip' });
+    ctx.onCal();
+  };
+  ctx.onCal();
   renderScore();
   showIntro(g);
 }

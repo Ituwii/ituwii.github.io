@@ -88,12 +88,16 @@ Bu belge **Grafik / Animasyon / Tasarım** hattının temelidir.
 - **Kamera:** kendi boksörün yere düşünce ya da maç bitince 0.9 sn'de yandan dönen sinematik kameraya geçer (`f.cine`); bu sırada kendi gövden görünür. Odak: yerdeki boksör ya da kazanan. Rakip düşerse birinci şahısta bakış yere iner.
 - Yaklaşık 200 çizim çağrısı (yüz parçaları ~+30, çoğu gizli). Gerçek iPad'de fps henüz ölçülmedi.
 
-**Masa tenisi** (`js/games/pingpong/render.js`, 2026-12-04, temel görünüm):
-- Kapalı salon: parke, kırmızı oyun alanı, mavi panolar, mavi masa (beyaz çizgiler), file ve direkler, spot ışık.
-- Karakterler tenis modelinden, ölçek 1.3; tenis raketi gizlenip küçük masa tenisi raketi (kırmızı/siyah yüz) takılır.
-- Kamera: insan olan takımın arkasından, omuz üstü (y = masa + 2.25 m). İki tarafta insan varsa bölünmüş ekran (`views`). Kendi takımının karakterleri kendi görüntüsünde yarı saydam (0.38) ve isim etiketi gizli: masa ve top kapanmasın. İnsan yoksa yandan kamera.
-- Top 32 mm görünür (gerçek 20 mm yarıçap), turuncu parıltı, masaya ya da zemine düşen gölge, iz.
-- Grafik fikirleri: seyirci, top hızına göre kamera sarsıntısı, falso izi rengi, karakterin masa tenisine özgü kısa vuruş animasyonu (şu an tenis vuruşu kullanılıyor).
+**Masa tenisi** (`js/games/pingpong/render.js`, `venue.js`; 2. tur 2026-12-04, kullanıcının gösterdiği videoya göre):
+- **Mekân** (`venue.js`, özgün): Boğaz kıyısında açık hava stadı. Gökyüzü gradyanı + bulut sprite'ları, güneş (gölgeli DirectionalLight), dalgalı deniz (shader), karşı kıyıda tepeler ve örnekli evler, uzakta asma köprü (kuleler, kablolar, askılar), tekneler. Saha: biçilmiş çim (şeritli doku), mavi saha çemberi, turuncu dış zemin; tribün (deniz tarafı açık, ±54°), örnekli seyirci (gövde + kafa + saç; sayıya göre zıplar), "SALLA SPOR" duvar bandı (içeriden okunsun diye doku tekrarı −5), cam korkuluk, bayraklar. Takım 0 kamerası denizi ve köprüyü, takım 1 tribünü görür.
+- **Kamera:** oyuncunun arkasından ve yukarıdan (yatay: masa ucu + 4.6 m, masa + 2.05 m, fov 38; dikey/bölünmüş: + 5.0 m, + 2.45 m, fov 52). Bakış masanın uzak yarısına. Kamera oyuncuyu ve topu yatayda biraz izler.
+- **Kendi takımın** kendi görüntünde hayalet (opaklık 0.24), isim etiketi gizli; **raket opak ve büyük** (×1.45).
+- **Canlı raket:** insan oyuncunun raketi `p.paddleQ`'yu (telefon, oyuncu çerçevesi) yumuşatarak izler (slerp, 22/sn). Kol omuzdan, raketin baş yönüne göre hesaplanan el noktasına döner (tek kemik: `setFromUnitVectors`). Gövde raketin yatay yönüne göre döner. Canlı veri 0.6 sn gelmezse animasyona döner.
+- **Animasyon (CPU / veri yoksa):** hazır duruş forehand (raket sağda, kırmızı yüz ileri) ya da backhand (raket önde, siyah yüz ileri), planın tarafına göre. Vuruş: geri alma → temas (t≈0.3) → takip; dikey eksen etrafında forehand −1.0 → +1.25 rad, backhand tersi; smaç yukarıdan. Solak: x aynası.
+- **Duruş:** bacaklar açık (±0.2 rad), gövde öne eğik (0.32 rad), sol kol denge için yanda; koşarken azalır.
+- **Top izi:** kameraya dönük şerit (22 nokta, sona doğru incelir), renk son vuruşun falsosuna göre: topspin turuncu, kesme mavi, düz beyaz, smaç sarı, servis mor.
+- Masa: mavi üst, beyaz çizgiler, lacivert kenar "SALLA SPOR" yazılı, eğik modern ayaklar.
+- Bilinen: hayalet karakterin yüz çizgileri kafanın arkasından görünüyor; karakter modeli tenisten (tombul), masa tenisine özgü bacak/diz yok; uzak topa uzanma (lunge) animasyonu yok. Gerçek iPad fps'i ölçülmedi (seyirci ~1000 örnek, 2048 gölge haritası).
 
 ## HUD ve arayüz (`css/style.css`, `host.html`, `play.html`)
 
