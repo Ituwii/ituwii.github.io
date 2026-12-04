@@ -21,7 +21,7 @@ https://ituwii.github.io. Ana depo `ituwii/ituwii.github.io`, dal `main`. Eski a
 
 ## Yarım iş
 
-Yok.
+**🥊 Boks (2026-12-04, dal `claude/boks-oyunu`).** Tasarım `docs/oyunlar/boks.md`. Sıra: 1) `js/controller/boxing.js` + `tests/boxswing.test.mjs` 2) `js/games/boxing/game.js` + `tests/boxing.test.mjs` 3) host/telefon bağlama 4) `render.js` 5) Playwright 6) belgeler ve yayın.
 
 ## Önerilen sıradaki adımlar
 
