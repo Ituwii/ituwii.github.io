@@ -247,3 +247,13 @@ test('antrenman: doğru yumruk puan, yanlış sıfırlar; savunma komutu poza g�
   assert.ok(tr.score > 0);
   assert.ok(res.filter((r) => !r.ok).every((r) => r.pts === 0));
 });
+
+test('antrenman kalibrasyonu olmayan telefonu bekler', () => {
+  const tr = new PadTraining({ boxer: H('A'), duration: 20, rng: seeded(6) });
+  tr.holdForCalibration(0, true);
+  run(tr, 10);
+  assert.equal(tr.phase, 'intro');
+  tr.holdForCalibration(0, false);
+  run(tr, 3.2);
+  assert.equal(tr.phase, 'run');
+});

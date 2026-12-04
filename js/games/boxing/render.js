@@ -276,8 +276,13 @@ export class BoxingRenderer {
     c.root.traverse((o) => { if (o.isMesh && o.material && !Array.isArray(o.material)) mats.add(o.material); });
     for (const m of mats) m.transparent = true;
     const gloves = new Set([R.gloveMat, L.gloveMat]);
+    // birinci şahıs görünümünde gizlenecek parçalar (eldivenler hariç her şey)
+    const gloveMeshes = new Set();
+    for (const a of [R, L]) a.glove.traverse((o) => gloveMeshes.add(o));
+    const bodyMeshes = [];
+    c.root.traverse((o) => { if (o.isMesh && !gloveMeshes.has(o)) bodyMeshes.push(o); });
     return {
-      b, c, arms: { R, L }, mats: [...mats], gloves, idx: i,
+      b, c, arms: { R, L }, mats: [...mats], gloves, idx: i, bodyMeshes, shadowFix: true,
       anim: { R: null, L: null }, hit: null, lean: 0, low: 0, down: 0, twist: 0, fwd: 0, flash: 0,
       headPos: new THREE.Vector3(),
     };
@@ -436,14 +441,12 @@ export class BoxingRenderer {
 
   /* ------------------------------------------------------------ çizim */
 
+  /** Kendi boksörün: gövde gizli (gölgesi kalır), sadece eldivenler yarı saydam görünür */
   setView(meIdx) {
     for (const f of this.fighters) {
       const self = f.idx === meIdx;
-      for (const m of f.mats) {
-        const glove = f.gloves.has(m);
-        m.opacity = self ? (glove ? 0.85 : 0.22) : 1;
-        m.depthWrite = !self;
-      }
+      for (const m of f.bodyMeshes) m.visible = !self;
+      for (const m of f.gloves) { m.opacity = self ? 0.9 : 1; m.depthWrite = true; }
     }
   }
 
@@ -452,12 +455,14 @@ export class BoxingRenderer {
     const op = this.fighters[1 - meIdx];
     const dir = meIdx === 0 ? 1 : -1; // boksör 0 +z'de, -z'ye bakar
     const sx = (Math.random() - 0.5) * this.shake * 0.08, sy = (Math.random() - 0.5) * this.shake * 0.08;
-    const back = aspect < 1 ? 2.3 : 1.75;
-    cam.fov = aspect < 1 ? 70 : 55;
+    // birinci şahıs: kendi kafanın biraz arkasından; eğilince ve çömelince kamera da gider
+    const back = aspect < 1 ? 1.0 : 0.8;
+    cam.fov = aspect < 1 ? 74 : 56;
     cam.aspect = aspect;
-    cam.position.set(me.c.hips.position.x * -dir * 0.5 + sx, 1.78 + sy - me.low * 0.12, me.c.root.position.z + dir * back);
+    me.c.headG.getWorldPosition(me.headPos);
+    cam.position.set(me.headPos.x + sx, me.headPos.y + 0.2 + sy, me.headPos.z + dir * back);
     op.c.headG.getWorldPosition(op.headPos);
-    cam.lookAt(op.headPos.x * 0.6, 1.25, op.c.root.position.z);
+    cam.lookAt(op.headPos.x * 0.5 + me.headPos.x * 0.5, 1.05, op.c.root.position.z);
     cam.updateProjectionMatrix();
   }
 

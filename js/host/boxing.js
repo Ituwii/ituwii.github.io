@@ -146,15 +146,17 @@ function wireTraining(game, renderer, ctx, toBoxer) {
   game.on('result', (r) => {
     renderer.onTrainResult(r);
     if (r.ok) { sfx.hit(0.8); if (r.streak >= 5 && r.streak % 5 === 0) sfx.cheer(0.8); } else sfx.groan();
-    const got = r.got == null ? (r.why === 'late' ? 'geç kaldın' : '—') : (PUNCH_NAMES[r.got] || (r.got === 'body' ? 'Gövdeye' : POSE_NAMES[r.got]) || r.got);
-    toBoxer(b, { t: 'bxtres', ok: r.ok, pts: r.pts, score: r.score, streak: r.streak, got, react: r.react != null ? Math.round(r.react * 1000) : null });
+    const got = r.got == null ? null : (PUNCH_NAMES[r.got] || (r.got === 'body' ? 'Gövdeye' : POSE_NAMES[r.got]) || r.got);
+    toBoxer(b, { t: 'bxtres', ok: r.ok, pts: r.pts, score: r.score, streak: r.streak, got, late: r.why === 'late', early: r.why === 'early', react: r.react != null ? Math.round(r.react * 1000) : null });
   });
   game.on('over', (r) => {
     sfx.fanfare();
     toBoxer(b, { t: 'over', won: true, winner: b.name, score: r.score });
     showTrainOver(game, r, ctx);
   });
-  ctx.onCal = () => {};
+  const gate = () => game.holdForCalibration(0, (b.cids || []).some((c) => ctx.member(c) && ctx.calState(c) !== 'ok'));
+  gate();
+  ctx.onCal = gate;
   const tick = () => {
     if (ctx.alive && !ctx.alive()) return;
     const t = Math.ceil(game.left);
@@ -162,6 +164,7 @@ function wireTraining(game, renderer, ctx, toBoxer) {
       <div class="bx-pose">Seri ${game.streak} · En iyi ${game.best}</div></div>
       <div class="bx-mid"><b>${game.score}</b><span>${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}</span></div>
       <div class="bx-side r"><div class="bx-pose">Duruşun: ${POSE_NAMES[b.pose] || ''}</div></div></div>`;
+    ctx.showPrompt(game.phase === 'intro' && game.waitCal.size ? `${b.name}: telefonda kalibrasyonu tamamla` : '');
     requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);

@@ -34,7 +34,10 @@ export class PadTraining {
     this.best = 0;
     this.stats = { ok: 0, miss: 0, total: 0, react: [] };
     this.last = null;
+    this.waitCal = new Set();
   }
+
+  holdForCalibration(idx, on) { if (on) this.waitCal.add(idx); else this.waitCal.delete(idx); }
 
   on(ev, fn) { (this.listeners[ev] ||= []).push(fn); }
   emit(ev, data) { for (const fn of this.listeners[ev] || []) fn(data); }
@@ -104,6 +107,7 @@ export class PadTraining {
     this.time += dt;
     this.phaseT += dt;
     if (this.phase === 'intro') {
+      if (this.waitCal.size && (this.waitT = (this.waitT || 0) + dt) < 90) { this.phaseT = 0; return; }
       if (this.phaseT >= 3) { this.phase = 'run'; this.phaseT = 0; this.emit('phase', { phase: 'run' }); this.gapUntil = this.time + 0.3; }
       return;
     }

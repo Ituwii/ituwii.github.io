@@ -438,6 +438,7 @@ function prepCanvas() {
   $('#game').classList.remove('hidden');
   $('#overlay').classList.add('hidden');
   $('#boxHud').classList.add('hidden');
+  $('#game').classList.toggle('boxing', state.sport === 'boxing');
   showPrompt('');
   const old = $('#canvas');
   const cv = document.createElement('canvas');

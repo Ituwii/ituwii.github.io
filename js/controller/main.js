@@ -855,7 +855,8 @@ function onBoxMsg(msg) {
     case 'bxtres':
       $('#xBig').textContent = msg.ok ? `✅ +${msg.pts}` : '❌';
       $('#xSub').textContent = `Puan ${msg.score} · seri ${msg.streak}`;
-      $('#xDbg').textContent = msg.ok ? (msg.react != null ? `Tepki ${msg.react} ms` : 'Doğru savunma') : `Algılanan: ${msg.got}`;
+      $('#xDbg').textContent = msg.ok ? (msg.react != null ? `Tepki ${msg.react} ms` : 'Doğru savunma')
+        : msg.late ? 'Süre doldu: daha hızlı yumruk at' : msg.early ? `Savunma istendi, yumruk attın (${msg.got})` : `Algılanan: ${msg.got || '—'}`;
       if (!msg.ok) vibrate(120);
       break;
   }
