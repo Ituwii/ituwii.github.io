@@ -76,6 +76,7 @@ Kronolojik. Kullanıcının sözleri tırnak içinde, özetle. Yeni oturumlar bu
 - **Kararlar:** 1 ya da 2 telefon; 1v1 + CPU + pad antrenmanı; Wii gibi raunt + nakavt. Kalibrasyon: "Ne zaman gerekiyorsa söylesin, mümkünse tam raunt ortasında söylemesin."
 - **İstek:** "Kalibrasyon talimatları iPad ekranında, nasıl duracağımızı gösteren resimlerle çıksın." Yapıldı: arkadan görünen figürlü panel.
 - **Geri bildirim:** "Kalibrasyonu açınca talimatlar iPad'de hâlâ gözükmüyor." Kodda ve yayında panel vardı; büyük olasılıkla açık kalmış eski sayfa. Çözüm: sürüm kontrolü + "Yenile" şeridi + lobide eski sürüm uyarısı.
+- **Grafik:** "Boks eldivenleri, ring, arkadaki kişiler daha net ve güzel olsun." Kararlar: gece maçı, basit insan şekilli seyirci, birinci şahıs. Yapılanlar: yeni eldiven modeli, ring, tribün, ışık iskelesi, huzmeler, dev ekran, flaşlar.
 - **Kamera fikri:** iPad ön kamerasıyla duruş algılama. Kullanıcı: önce normal algoritma denensin, olmazsa kamera. Değerlendirme `docs/oyunlar/boks.md` → Yedek plan.
 
 ## Dersler (tekrar etme)

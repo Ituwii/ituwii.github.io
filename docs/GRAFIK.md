@@ -59,6 +59,23 @@ Bu belge **Grafik / Animasyon / Tasarım** hattının temelidir.
 - **Golfçü:** `poseGolfer` sallama düzleminde eller ve sopa; `animSwing` modları live / strike / practice / cpu / finish.
   - Canlı mod telefondan gelen güç çubuğu açısını izler.
 
+**Boks** (`js/games/boxing/render.js`, `arena.js`, `gloves.js`; 2026-12-04):
+- **Kullanıcı kararları:** gece maçı atmosferi (karanlık salon, parlak ring), basit ama insan şeklinde seyirci, birinci şahıs kamera (kendi eldivenlerin önde).
+- **Eldiven** (`gloves.js`, `createGlove(color, side)`):
+  - Deforme küre yumruk: avuç düz, el sırtı dolgun, kıvrık parmaklar.
+  - Başparmak, beyaz dikiş şeridi (TubeGeometry), bilek manşeti (Lathe), cırt bandı ve iki beyaz şerit, el sırtında "ITU".
+  - `MeshPhysicalMaterial`: clearcoat ve kanvas bump ile deri parlaklığı.
+  - Kolda y ekseninde 180° döndürülür: gardda el sırtı rakibe, avuç oyuncuya bakar.
+- **Salon** (`arena.js`, `buildArena(scene, {names})` → `{update(dt,time,cheer), dispose}`):
+  - Kanvas zemin dokusu (köşe üçgenleri, orta logo).
+  - Parlayan etek yazısı, minderli köşe yastıkları, 4 sarkık halat ve ayraçları, merdivenler.
+  - Bariyer (parlayan üst şerit), hakem masaları, 9 basamaklı 4 tribün.
+  - Seyirci: 4 InstancedMesh (gövde, kafa, kollar aşağı / yukarı). Tezahürat (`cheer`) arttıkça daha çok kişi kollarını kaldırıp zıplar; 30 Hz güncellenir.
+  - Işık iskelesi, toplamalı huzme konileri, isimli 4 yüzlü dev ekran, kamera flaşları (sprite; tezahüratta sıklaşır).
+- **Işık:** ana spot 340 (tek gölge 1024), 4 gölgesiz köşe spotu, kısık hemisfer, tribüne mor/mavi nokta ışıklar. Pozlama 1.0. Seyirci renkleri ×0.28–0.44 (karanlık salon).
+- **Kamera:** birinci şahıs, kendi gövden gizli (`bodyMeshes`), sadece eldivenlerin görünür. İki insan oyuncuda dikey bölünmüş ekran, hiç insan yoksa dönen yan kamera.
+- Yaklaşık 200 çizim çağrısı. Gerçek iPad'de fps henüz ölçülmedi.
+
 ## HUD ve arayüz (`css/style.css`, `host.html`, `play.html`)
 
 - **Renkler:**

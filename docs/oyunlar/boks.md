@@ -105,6 +105,10 @@ Kullanıcı: "Tabletin ön kamerasıyla insanların nasıl durduğunu incelesek?
 - İki oyuncu yan yana ekrana bakar (birbirine değil). Soldaki = boksör 1. Aralarında ≥1.5 m boşluk uyarısı.
 - Riskler: eski iPad'de kare hızı (3D + model), ışık / mesafe (belden yukarısı görünmeli, ~2–3 m), iki kişinin üst üste binmesi, kamera izni.
 
+## Görünüm
+
+Ayrıntı `docs/GRAFIK.md` → Boks. 2026-12-04 kullanıcı isteği: "Eldivenler, ring, seyirci daha net ve güzel olsun; eldivene çok az benziyor." → gerçekçi eldiven modeli ve gece maçı salonu.
+
 ## Bilinen sorunlar / açık sorular
 
 - Gerçek telefon verisiyle ayarlanmadı (bkz. sensör kaydı planı).

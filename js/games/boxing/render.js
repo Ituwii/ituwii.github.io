@@ -4,9 +4,10 @@
 import * as THREE from '../../vendor/three.module.min.js';
 import { createCharacter } from '../tennis/characters.js';
 import { RECOVER } from './constants.js';
+import { buildArena } from './arena.js';
+import { createGlove } from './gloves.js';
 
 const DIST = 0.78;          // ring merkezinden boksöre (z)
-const RING = 5.8;           // ring içi kenar uzunluğu
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ease = (t) => t * t * (3 - 2 * t);
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -48,18 +49,11 @@ function boxingArm(sleeve, skin, gloveColor, side) {
   const fore = new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.17, 4, 8), skin);
   fore.position.y = -0.12;
   elbow.add(fore);
-  const gm = mat(gloveColor, { roughness: 0.35, metalness: 0.05 });
-  const glove = new THREE.Group();
+  const gl = createGlove(gloveColor, side);
+  const glove = gl.group;
   glove.position.y = -0.3;
-  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.1, 16, 12), gm);
-  ball.scale.set(0.95, 1.15, 1.1);
-  const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.075, 0.08, 12), mat('#f8fafc'));
-  cuff.position.y = 0.1;
-  const thumb = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), gm);
-  thumb.position.set(-side * 0.07, 0.02, 0.05);
-  glove.add(ball, cuff, thumb);
   elbow.add(glove);
-  return { shoulder, elbow, glove, gloveMat: gm };
+  return { shoulder, elbow, glove, fore, gloveMat: gl.leather, gloveMats: gl.mats };
 }
 
 function nameSprite(text, color) {
@@ -84,17 +78,16 @@ export class BoxingRenderer {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.1;
+    this.renderer.toneMappingExposure = 1.0;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
 
     const scene = this.scene = new THREE.Scene();
-    scene.background = new THREE.Color('#070a12');
-    scene.fog = new THREE.Fog('#070a12', 9, 26);
     this.effects = [];
     this.time = 0;
     this.shake = 0;
-
-    this.buildArena();
+    this.cheer = 0;
+    const names = game.training ? [game.boxer.name, 'Antrenör'] : game.boxers.map((b) => b.name);
+    this.arena = buildArena(scene, { names });
 
     // dövüşenler: antrenmanda karşıda pad antrenörü
     const list = this.training
@@ -111,6 +104,7 @@ export class BoxingRenderer {
 
   dispose() {
     window.removeEventListener('resize', this._onResize);
+    this.arena.dispose();
     this.renderer.dispose();
   }
 
@@ -122,120 +116,6 @@ export class BoxingRenderer {
   }
 
   /* ------------------------------------------------------------ sahne */
-
-  buildArena() {
-    const s = this.scene;
-    s.add(new THREE.HemisphereLight('#9db4ff', '#1a1020', 0.55));
-    const spot = new THREE.SpotLight('#fff6e8', 340, 22, 0.62, 0.45, 1.6);
-    spot.position.set(0, 9.5, 0.5);
-    spot.target.position.set(0, 0, 0);
-    spot.castShadow = true;
-    spot.shadow.mapSize.set(1024, 1024);
-    spot.shadow.camera.near = 4; spot.shadow.camera.far = 14;
-    spot.shadow.bias = -0.0004;
-    s.add(spot, spot.target);
-    for (const [x, z, c] of [[5, 5, '#60a5fa'], [-5, -5, '#f87171'], [-5, 5, '#fbbf24'], [5, -5, '#a78bfa']]) {
-      const l = new THREE.PointLight(c, 18, 12, 1.6);
-      l.position.set(x, 4, z);
-      s.add(l);
-    }
-
-    // ring platformu
-    const half = RING / 2;
-    const canvasTop = canvasTex(1024, 1024, (g, W, H) => {
-      g.fillStyle = '#2c4a7a'; g.fillRect(0, 0, W, H);
-      g.fillStyle = '#35588f'; g.fillRect(40, 40, W - 80, H - 80);
-      // logo
-      g.save(); g.translate(W / 2, H / 2);
-      g.fillStyle = 'rgba(255,255,255,0.10)';
-      g.beginPath(); g.arc(0, 0, 230, 0, Math.PI * 2); g.fill();
-      g.font = '900 120px system-ui, -apple-system, Segoe UI, sans-serif';
-      g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillStyle = 'rgba(255,255,255,0.22)';
-      g.fillText('ITU WII', 0, -10);
-      g.font = '800 46px system-ui, -apple-system, Segoe UI, sans-serif';
-      g.fillText('SALLA SPOR · BOKS', 0, 90);
-      g.restore();
-      // ince doku
-      for (let i = 0; i < 4000; i++) { g.fillStyle = `rgba(0,0,0,${Math.random() * 0.06})`; g.fillRect(Math.random() * W, Math.random() * H, 2, 2); }
-    });
-    const top = new THREE.Mesh(new THREE.BoxGeometry(RING + 0.8, 0.9, RING + 0.8), [
-      mat('#1e293b'), mat('#1e293b'), mat('#2c4a7a', { map: canvasTop }), mat('#111827'), mat('#1e293b'), mat('#1e293b'),
-    ]);
-    top.position.y = -0.45;
-    top.receiveShadow = true;
-    s.add(top);
-    const skirt = canvasTex(1024, 128, (g, W, H) => {
-      g.fillStyle = '#0f172a'; g.fillRect(0, 0, W, H);
-      g.font = '900 64px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillStyle = '#c6f432'; g.fillText('ITU WII · BOKS', W / 2, H / 2);
-    });
-    for (let i = 0; i < 4; i++) {
-      const p = new THREE.Mesh(new THREE.PlaneGeometry(RING + 0.8, 0.86), mat('#0f172a', { map: skirt }));
-      const a = (i * Math.PI) / 2;
-      p.position.set(Math.sin(a) * (half + 0.41), -0.46, Math.cos(a) * (half + 0.41));
-      p.rotation.y = a;
-      s.add(p);
-    }
-    // köşe direkleri ve halatlar
-    const cornerCol = ['#ef4444', '#f8fafc', '#3b82f6', '#f8fafc'];
-    const posts = [];
-    for (let i = 0; i < 4; i++) {
-      const x = (i === 0 || i === 3 ? 1 : -1) * half, z = (i < 2 ? 1 : -1) * half;
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.55, 10), mat('#cbd5e1', { metalness: 0.6, roughness: 0.3 }));
-      post.position.set(x, 0.77, z);
-      post.castShadow = true;
-      s.add(post);
-      const pad = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1.0, 0.2), mat(cornerCol[i]));
-      pad.position.set(x * 0.985, 0.85, z * 0.985);
-      pad.rotation.y = Math.PI / 4;
-      s.add(pad);
-      posts.push(new THREE.Vector3(x, 0, z));
-    }
-    const ropeCols = ['#ef4444', '#f8fafc', '#3b82f6'];
-    [0.45, 0.85, 1.25].forEach((y, k) => {
-      const m = mat(ropeCols[k], { roughness: 0.5 });
-      for (let i = 0; i < 4; i++) {
-        const a = posts[i], b = posts[(i + 1) % 4];
-        const len = a.distanceTo(b);
-        const r = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, len, 8), m);
-        r.position.set((a.x + b.x) / 2, y, (a.z + b.z) / 2);
-        r.rotation.z = Math.PI / 2;
-        r.rotation.y = Math.atan2(b.z - a.z, b.x - a.x) * -1;
-        r.castShadow = true;
-        s.add(r);
-      }
-    });
-    // seyirci (basit siluetler)
-    const N = 420;
-    const geo = new THREE.CapsuleGeometry(0.2, 0.5, 3, 6);
-    const crowd = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ roughness: 0.9 }), N);
-    const dummy = new THREE.Object3D();
-    const col = new THREE.Color();
-    this.crowdBase = [];
-    for (let i = 0; i < N; i++) {
-      const row = i % 6, a = (i / N) * Math.PI * 2 + row * 0.07;
-      const r = 6.2 + row * 0.9;
-      const y = -0.3 + row * 0.55;
-      dummy.position.set(Math.sin(a) * r, y, Math.cos(a) * r);
-      dummy.lookAt(0, y, 0);
-      dummy.updateMatrix();
-      crowd.setMatrixAt(i, dummy.matrix);
-      col.setHSL(Math.random(), 0.35, 0.18 + Math.random() * 0.18);
-      crowd.setColorAt(i, col);
-      this.crowdBase.push({ a, r, y, ph: Math.random() * 6 });
-    }
-    s.add(crowd);
-    this.crowd = crowd;
-    this.cheer = 0;
-    // tavan ışıkları
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2;
-      const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.12, 0.6), new THREE.MeshBasicMaterial({ color: '#fff7d6' }));
-      lamp.position.set(Math.sin(a) * 3.2, 8.5, Math.cos(a) * 3.2);
-      s.add(lamp);
-    }
-  }
 
   buildFighter(b, i) {
     const c = createCharacter({ name: b.name, color: b.color, hand: b.hand || 'R', seed: i * 3 + 1 });
@@ -264,9 +144,16 @@ export class BoxingRenderer {
       }
     }
     // şort
-    const shorts = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.24, 0.22, 16), mat(i === 0 ? '#1d4ed8' : '#b91c1c'));
-    shorts.position.y = 0.02;
-    c.hips.add(shorts);
+    // boks şortu: yuvarlak hatlı, beyaz şeritli kemer
+    const trunkCol = i === 0 ? '#1d4ed8' : '#b91c1c';
+    const prof = [[0.2, 0.13], [0.235, 0.11], [0.245, 0.04], [0.25, -0.06], [0.245, -0.12], [0.22, -0.15], [0.0, -0.15]].map(([r, y]) => new THREE.Vector2(r, y));
+    const shorts = new THREE.Mesh(new THREE.LatheGeometry(prof, 24), new THREE.MeshStandardMaterial({ color: trunkCol, roughness: 0.45, side: THREE.DoubleSide }));
+    shorts.scale.set(1, 1, 0.82);
+    shorts.position.y = 0.04;
+    const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.242, 0.242, 0.06, 24, 1, true), mat('#f8fafc'));
+    belt.scale.set(1, 1, 0.82);
+    belt.position.y = 0.135;
+    c.hips.add(shorts, belt);
     c.root.position.set(0, 0, i === 0 ? DIST : -DIST);
     c.root.rotation.y = i === 0 ? Math.PI : 0;
     c.root.traverse((o) => { if (o.isMesh) o.castShadow = true; });
@@ -274,7 +161,6 @@ export class BoxingRenderer {
     // saydamlık için malzemeler
     const mats = new Set();
     c.root.traverse((o) => { if (o.isMesh && o.material && !Array.isArray(o.material)) mats.add(o.material); });
-    for (const m of mats) m.transparent = true;
     const gloves = new Set([R.gloveMat, L.gloveMat]);
     // birinci şahıs görünümünde gizlenecek parçalar (eldivenler hariç her şey)
     const gloveMeshes = new Set();
@@ -446,7 +332,7 @@ export class BoxingRenderer {
     for (const f of this.fighters) {
       const self = f.idx === meIdx;
       for (const m of f.bodyMeshes) m.visible = !self;
-      for (const m of f.gloves) { m.opacity = self ? 0.9 : 1; m.depthWrite = true; }
+      for (const m of f.gloves) { m.opacity = 1; m.depthWrite = true; }
     }
   }
 
@@ -480,19 +366,9 @@ export class BoxingRenderer {
     this.adaptQuality(dt);
     for (const f of this.fighters) this.animate(f, dt);
     this.shake = Math.max(0, this.shake - dt * 3);
-    // seyirci
-    this.cheer = Math.max(0, this.cheer - dt * 0.5);
-    if (this.crowd) {
-      const dummy = this._d || (this._d = new THREE.Object3D());
-      for (let i = 0; i < this.crowdBase.length; i += 2) {
-        const q = this.crowdBase[i];
-        dummy.position.set(Math.sin(q.a) * q.r, q.y + Math.max(0, Math.sin(this.time * 9 + q.ph)) * 0.12 * this.cheer, Math.cos(q.a) * q.r);
-        dummy.lookAt(0, q.y, 0);
-        dummy.updateMatrix();
-        this.crowd.setMatrixAt(i, dummy.matrix);
-      }
-      this.crowd.instanceMatrix.needsUpdate = true;
-    }
+    // seyirci ve salon
+    this.cheer = Math.max(0, this.cheer - dt * 0.45);
+    this.arena.update(dt, this.time, this.cheer);
     this.stepEffects(dt);
 
     const R = this.renderer, w = this.w, h = this.h;

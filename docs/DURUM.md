@@ -28,7 +28,7 @@ Yok.
 
 ## Önerilen sıradaki adımlar
 
-1. **Boksu gerçek telefonla dene** ve geri bildirime göre ayarla (`/algoritma boks ...`). Görünüm için `/grafik boks ...` (düşme animasyonu, yüz ifadeleri, zil sesi).
+1. **Boksu gerçek telefonla dene** ve geri bildirime göre ayarla (`/algoritma boks ...`). Görünüm 2026-12-04'te yenilendi (eldiven, salon, seyirci); iPad'de fps ölçülmeli. Sıradaki grafik işleri: düşme animasyonu, yüz ifadeleri, zil sesi, rakip boksörün vücudu (çıplak gövde / kaslar).
 2. Kullanıcının golf putter ve TUT geri bildirimini al, gerekirse ayarla (algoritma hattı).
 3. **Sensör kaydı** (boks için de çok faydalı) (kullanıcı onayladı; tasarım `docs/YOL_HARITASI.md` madde 1). Bundan sonraki bütün hassasiyet işlerini hızlandırır. Başlatma: `/algoritma sensör kaydı`.
 4. Grafik hattında ilk iş için kullanıcıya hangi oyunun görüntüsünden başlamak istediğini sor.
