@@ -17,7 +17,10 @@ Claude her yeni sohbette `CLAUDE.md` dosyasını otomatik okur, komutlar da `doc
 | Hassasiyet, sallama algılama, fizik, kurallar, CPU, bağlantı | `/algoritma <oyun> <konu>` | `/algoritma golf putter kısa mesafede hep uzun gidiyor` |
 | Görüntü, animasyon, kamera, efekt, menü ve arayüz görünümü, ses | `/grafik <oyun> <konu>` | `/grafik bowling salonu daha canlı olsun, ışıklar ve seyirci` |
 | Yeni oyun | `/yeni-oyun <oyun>` | `/yeni-oyun masa tenisi` |
+| Boks hassasiyeti (telefonda denedikten sonra) | `/algoritma boks <ne oldu>` | `/algoritma boks kroşe düz yumruk sanılıyor` |
 | İşi bitir, belgeleri güncelle, yayınla | `/oturum-sonu` | — |
+
+**Not:** Değişiklik görünmüyorsa iPad'de ve telefonda üstte çıkan **"Yenile"** şeridine bas ya da sayfayı yenile.
 
 Komut yazmadan normal konuşursan da çalışır. Komutlar Claude'a hangi hatta olduğunu ve hangi belgeleri okuyacağını söyler; o yüzden kalite daha tutarlı olur.
 
