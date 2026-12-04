@@ -175,6 +175,20 @@ test('raunt arası kalibrasyon için uzar (en fazla 60 sn)', () => {
   assert.equal(g.phase, 'intro');
 });
 
+test('ilk raunt kalibrasyonu olmayan oyuncuyu bekler (en fazla 90 sn)', () => {
+  const g = new BoxingGame({ boxers: [H('A'), H('B')], rng: seeded(9) });
+  g.holdForCalibration(0, true);
+  run(g, 20);
+  assert.equal(g.phase, 'intro');
+  g.holdForCalibration(0, false);
+  run(g, INTRO_T + 0.1);
+  assert.equal(g.phase, 'fight');
+  const g2 = new BoxingGame({ boxers: [H('A'), H('B')], rng: seeded(9) });
+  g2.holdForCalibration(1, true);
+  run(g2, 95, 1 / 10);
+  assert.equal(g2.phase, 'fight', '90 sn sonra beklemeden başlar');
+});
+
 test('CPU: savunur, saldırır ve maç bir şekilde biter', () => {
   for (const lv of ['easy', 'normal', 'hard']) {
     const g = new BoxingGame({ boxers: [C('X'), C('Y')], difficulty: lv, rng: seeded(lv.length + 7), roundTime: 60 });

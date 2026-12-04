@@ -33,6 +33,7 @@
           <button class="chip on" data-v="tennis">🎾 Tenis</button>
           <button class="chip" data-v="bowling">🎳 Bowling</button>
           <button class="chip" data-v="golf">⛳ Golf</button>
+          <button class="chip" data-v="boxing">🥊 Boks</button>
         </div>
       </div>
 
@@ -114,6 +115,28 @@
             <button data-v="hard">Zor</button>
           </div>
         </div>
+        <div class="opt-row" data-sport="boxing">
+          <label>Mod</label>
+          <div class="seg" id="bxmodeSeg">
+            <button data-v="match" class="on">🥊 Maç (2. oyuncu yoksa CPU)</button>
+            <button data-v="training">🎯 Pad antrenmanı</button>
+          </div>
+        </div>
+        <div class="opt-row" data-sport="boxing">
+          <label>Raunt</label>
+          <div class="seg" id="bxroundsSeg">
+            <button data-v="1">1 raunt</button>
+            <button data-v="3" class="on">3 raunt</button>
+          </div>
+        </div>
+        <div class="opt-row" data-sport="boxing">
+          <label>CPU seviyesi</label>
+          <div class="seg" id="bxcpuSeg">
+            <button data-v="easy">Kolay</button>
+            <button data-v="normal" class="on">Orta</button>
+            <button data-v="hard">Zor</button>
+          </div>
+        </div>
         <div class="opt-row" data-sport="tennis">
           <label>CPU seviyesi</label>
           <div class="seg" id="diffSeg">
@@ -152,6 +175,13 @@
         <div><b>⛳ Green</b>Putter'da mesafeyi geri çekme belirler (gerçek golfteki gibi): çubuk %50 dolarsa top menzilin yarısına gider. Sabit tempoyla salla. Çimdeki oklar eğimi gösterir.</div>
       </div>
 
+      <div class="card howto" data-sport="boxing">
+        <div><b>📱 Tut ve kalibre et</b>Telefonu yumruğunda sıkıca tut (bileklik ipi önerilir). İlk maçtan önce telefon seni 25 sn'lik kalibrasyona alır: gard, alçak gard, sağa/sola eğilme, kol aşağı, sonra 3'er düz, kroşe, aparkat.</div>
+        <div><b>👊 Yumruklar</b>Düz: hızlı, az hasar. Kroşe: yandan yay, gardı kısmen aşar. Aparkat: aşağıdan yukarı, yüksek gardı deler. Alçak garddayken atılan yumruk gövdeye gider.</div>
+        <div><b>🛡️ Savunma</b>Gard: düzü keser. Alçak gard: aparkatı ve gövdeyi keser. Sola/sağa eğil: düz ve kroşe boşa gider. Yumruk attıktan sonra kolunu geri çekip garda dönmezsen açık kalırsın.</div>
+        <div><b>⭐ Nakavt</b>Canı biten yere düşer; sayım bitmeden yumruk atarak kalk. 3. düşüş TKO. Başarılı savunmadan hemen sonraki yumruk KARŞI sayılır (×1.5).</div>
+      </div>
+
       <div class="start-row">
         <button class="btn primary big" id="startBtn">▶ Maçı başlat</button>
         <button class="btn" id="fsBtn">⛶ Tam ekran</button>
@@ -175,6 +205,7 @@
         <div class="bturn" id="bturn"></div>
       </div>
       <div class="golf-hud hidden" id="golfHud"></div>
+      <div class="box-hud hidden" id="boxHud"></div>
       <div class="top-right">
         <div class="pchips" id="pchips"></div>
         <button class="icon-btn" id="pauseBtn" title="Menü">☰</button>

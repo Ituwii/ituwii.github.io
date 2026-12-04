@@ -293,3 +293,57 @@ a.btn { text-decoration: none; color: inherit; }
 .gmeter i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, #22c55e, #fde047); }
 .gmeter i.over { background: linear-gradient(90deg, #22c55e, #fde047 70%, #ef4444); }
 .gpad-off { opacity: .45; pointer-events: none; }
+
+/* ---------------------------------------------------------------- BOKS */
+.box-hud { position: absolute; inset: 0; pointer-events: none; }
+.bx-top { position: absolute; top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: min(1100px, calc(100% - 24px)); display: grid; grid-template-columns: 1fr auto 1fr; gap: 14px; align-items: start; }
+.bx-side { background: rgba(11,18,32,.78); border: 1px solid rgba(255,255,255,.1); border-radius: 14px; padding: 8px 12px; min-width: 0; }
+.bx-side.r { text-align: right; }
+.bx-name { font-weight: 900; font-size: 18px; display: flex; align-items: center; gap: 8px; white-space: nowrap; overflow: hidden; }
+.bx-side.r .bx-name { flex-direction: row-reverse; }
+.bx-name i { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+.bx-name small { font-size: 13px; }
+.bx-kd { color: #fbbf24; letter-spacing: 2px; }
+.bx-bar { height: 16px; border-radius: 8px; background: rgba(255,255,255,.12); overflow: hidden; margin-top: 6px; }
+.bx-side.r .bx-bar { transform: scaleX(-1); }
+.bx-bar i { display: block; height: 100%; border-radius: 8px; transition: width .25s, background .25s; }
+.bx-pose { font-size: 13px; color: var(--muted); font-weight: 700; margin-top: 4px; }
+.bx-mid { background: rgba(11,18,32,.85); border: 1px solid rgba(255,255,255,.12); border-radius: 14px; padding: 6px 14px; text-align: center; min-width: 92px; font-variant-numeric: tabular-nums; }
+.bx-mid b { display: block; font-size: 14px; color: var(--accent); }
+.bx-mid span { font-size: 30px; font-weight: 900; }
+.bx-stats { margin: 6px auto 16px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.bx-stats td, .bx-stats th { padding: 6px 14px; text-align: center; }
+.bx-stats th { color: var(--muted); font-weight: 700; font-size: 14px; }
+.bx-stats td { font-weight: 900; font-size: 18px; }
+
+#boxPad { display: flex; flex-direction: column; gap: 12px; flex: 1; }
+#boxPad.hidden { display: none; }
+.xstate .dbg { margin-top: 8px; font-weight: 700; color: var(--accent); min-height: 1.2em; }
+.xhp { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; text-align: left; font-size: 13px; font-weight: 700; color: var(--muted); }
+.xbar { height: 12px; border-radius: 6px; background: rgba(255,255,255,.12); overflow: hidden; margin-top: 4px; }
+.xbar i { display: block; height: 100%; width: 100%; background: #22c55e; transition: width .25s; }
+.xbar.op i { background: #f87171; }
+.xcal { padding: 16px; display: flex; flex-direction: column; gap: 10px; border: 2px solid var(--accent); }
+.xcal-head { display: flex; justify-content: space-between; align-items: baseline; }
+.xcal-head b { font-size: 22px; }
+.xcal-head span { color: var(--muted); font-weight: 800; }
+.xcal-text { font-size: 18px; line-height: 1.4; font-weight: 600; }
+.xcal-err { color: #fca5a5; font-weight: 800; }
+.xcal-err:empty { display: none; }
+.xcal-dots { display: flex; gap: 6px; }
+.xcal-dots i { flex: 1; height: 6px; border-radius: 3px; background: rgba(255,255,255,.15); }
+.xcal-dots i.done { background: var(--accent); }
+.xcal-dots i.cur { background: #60a5fa; }
+.xcal .gmeter { height: 10px; border-radius: 5px; background: rgba(255,255,255,.12); overflow: hidden; }
+.xcal .gmeter i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .15s; }
+.xlive { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.xposes { display: flex; flex-wrap: wrap; gap: 6px; }
+.xposes span { padding: 6px 10px; border-radius: 999px; background: rgba(255,255,255,.07); font-weight: 700; font-size: 14px; color: var(--muted); }
+.xposes span.on { background: var(--accent); color: var(--accent-ink); }
+.xposes span[data-p="open"].on { background: #f87171; color: #fff; }
+.xlast { display: flex; justify-content: space-between; align-items: baseline; }
+.xlast small { color: var(--muted); }
+.xlast b { font-size: 22px; }
+.xlast b.bad { color: #fca5a5; }
+.xhand { padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.xhand small { color: var(--muted); }

@@ -102,6 +102,40 @@
       <div class="holdzone off" id="gHold"><b>TUT</b><small id="gHoldTxt">Telefonu sopa gibi iki elinle kavra. Başparmağınla burada basılı tut, geriye kaldır ve salla.<br>Basmadan sallarsan deneme vuruşu olur.</small><div class="gmeter"><i id="gMeterBar"></i></div></div>
     </div>
 
+    <div id="boxPad" class="hidden">
+      <div class="card bstate xstate" id="xState">
+        <div class="big" id="xBig">Boks 🥊</div>
+        <div class="sub" id="xSub"></div>
+        <div class="xhp hidden" id="xHp">
+          <div><span>Sen</span><div class="xbar"><i id="xHpMe"></i></div></div>
+          <div><span id="xOpName">Rakip</span><div class="xbar op"><i id="xHpOp"></i></div></div>
+        </div>
+        <div class="dbg" id="xDbg"></div>
+      </div>
+      <div class="card xcal hidden" id="xCal">
+        <div class="xcal-head"><b id="xCalTitle">Kalibrasyon</b><span id="xCalStep"></span></div>
+        <div class="xcal-dots" id="xCalDots"></div>
+        <div class="xcal-text" id="xCalText"></div>
+        <div class="xcal-err" id="xCalErr"></div>
+        <div class="gmeter"><i id="xCalBar"></i></div>
+        <button class="btn primary big" id="xCalBtn" type="button">Kalibrasyonu başlat</button>
+        <button class="btn hidden" id="xCalCancel" type="button">Vazgeç</button>
+      </div>
+      <div class="card xlive">
+        <div class="xposes" id="xPoses"></div>
+        <div class="xlast"><small>Son yumruk</small><b id="xLast">—</b></div>
+      </div>
+      <div class="card xhand" id="xHandBox">
+        <span>Bu telefon hangi elinde?</span>
+        <div class="seg" id="xHandSeg"><button type="button" data-v="L">Sol el</button><button type="button" data-v="R">Sağ el</button></div>
+        <small>İki telefonla (iki elle) oynamak için ikinci telefonla da <b>aynı isimle</b> katıl ve diğer eli seç.</small>
+      </div>
+      <div class="grow">
+        <button class="btn" type="button" id="xRecal">🎯 Yeniden kalibre et</button>
+        <button class="btn primary hidden" type="button" id="xStartBtn">▶ Maçı başlat</button>
+      </div>
+    </div>
+
     <div class="ctl-bottom">
       <button class="lob" id="lobBtn" type="button">LOP<br><small style="font-weight:600;font-size:13px">basılı tut + salla</small></button>
       <div class="card" style="padding:12px;display:flex;flex-direction:column;justify-content:center;gap:6px">

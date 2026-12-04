@@ -247,6 +247,8 @@ export class BoxingGame {
     this.phaseT += dt;
     switch (this.phase) {
       case 'intro':
+        // ilk raunttan önce kalibrasyonu olmayan telefon(lar) beklenir (en fazla 90 sn)
+        if (this.round === 1 && this.waitCal.size && (this.waitT = (this.waitT || 0) + dt) < 90) { this.phaseT = 0; break; }
         if (this.phaseT >= INTRO_T) this.setPhase('fight');
         break;
       case 'fight': {

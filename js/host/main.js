@@ -5,6 +5,7 @@ import { TennisGame } from '../games/tennis/game.js';
 import { TennisRenderer } from '../games/tennis/render.js';
 import { createBowling, wireBowling, bowlingMessage } from './bowling.js';
 import { createGolf, wireGolf, golfMessage, golfTurnFor } from './golf.js';
+import { createBoxing, wireBoxing, boxingMessage } from './boxing.js';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -24,6 +25,9 @@ const state = {
   gholes: '9',
   gprec: 'normal',
   gcpu: 'none',
+  bxmode: 'match',
+  bxrounds: '3',
+  bxcpu: 'normal',
   // cid -> {cid, connId, name, color, hand, team, rtt, connected, joinedAt}
   members: new Map(),
   connToCid: new Map(),
@@ -162,6 +166,32 @@ function handleMsg(connId, msg) {
       else if (msg.t === 'gnext') golfMessage(state.game, state.renderer, -1, msg);
       break;
     }
+    case 'bxpunch': case 'bxpose': {
+      if (!m || !state.game || state.sport !== 'boxing' || !state.playing) return;
+      const idx = boxerIndexOf(m.cid);
+      if (idx < 0) return;
+      const age = Math.min(0.35, (m.rtt || 30) / 2000);
+      const r = boxingMessage(state.game, idx, msg, { hand: m.hand, age });
+      if (msg.t === 'bxpunch' && r && r.rejected && r.rejected !== 'down') send(m, { t: 'bxrej', why: r.rejected });
+      break;
+    }
+    case 'bxcal': {
+      if (!m) return;
+      m.cal = ['ok', 'need', 'running'].includes(msg.state) ? msg.state : 'need';
+      m.calWhy = msg.why || null;
+      if (state.playing && state.sport === 'boxing') {
+        if (state.boxCtx && state.boxCtx.onCal) state.boxCtx.onCal();
+        const g = state.game, idx = boxerIndexOf(m.cid);
+        if (g && !g.training && idx >= 0 && g.phase === 'break') g.holdForCalibration(idx, m.cal === 'running');
+      } else renderLobby();
+      break;
+    }
+    case 'bxhand': {
+      if (!m) return;
+      m.hand = msg.hand === 'L' ? 'L' : 'R';
+      if (!state.playing) renderLobby();
+      break;
+    }
     case 'swing': {
       if (!m || !state.game || state.sport !== 'tennis') return;
       const p = state.game.players.find((q) => q.cid === m.cid);
@@ -224,6 +254,9 @@ seg('#gcourseSeg', 'gcourse');
 seg('#gholesSeg', 'gholes');
 seg('#gprecSeg', 'gprec');
 seg('#gcpuSeg', 'gcpu');
+seg('#bxmodeSeg', 'bxmode');
+seg('#bxroundsSeg', 'bxrounds');
+seg('#bxcpuSeg', 'bxcpu');
 
 function applySport() {
   document.querySelectorAll('[data-sport]').forEach((el) => el.classList.toggle('hidden', el.dataset.sport !== state.sport));
@@ -240,7 +273,7 @@ $('#sportSeg').addEventListener('click', (e) => {
   renderLobby();
   for (const m of state.members.values()) send(m, { t: 'phase', phase: 'lobby', sport: state.sport });
 });
-try { const sp = sessionStorage.getItem('salla.sport'); if (sp === 'bowling' || sp === 'tennis' || sp === 'golf') state.sport = sp; } catch (e) { /* yok say */ }
+try { const sp = sessionStorage.getItem('salla.sport'); if (sp === 'bowling' || sp === 'tennis' || sp === 'golf' || sp === 'boxing') state.sport = sp; } catch (e) { /* yok say */ }
 applySport();
 
 function perTeam() { return state.mode === '2v2' || state.mode === 'training' ? 2 : 1; }
@@ -252,6 +285,11 @@ function roster() {
   const teams = [[], []];
   const bench = [];
   if (state.sport === 'bowling' || state.sport === 'golf') return { teams: [ms.slice(0, 4), []], bench: ms.slice(4) };
+  if (state.sport === 'boxing') {
+    const gs = boxGroups();
+    const n = state.bxmode === 'training' ? 1 : 2;
+    return { teams: [gs.slice(0, n).flat(), []], bench: gs.slice(n).flat(), groups: gs.slice(0, n) };
+  }
   if (state.mode === 'training') {
     // Antrenmanda herkes aynı tarafta, karşıda top makinesi
     return { teams: [ms.slice(0, 2), []], bench: ms.slice(2) };
@@ -262,6 +300,35 @@ function roster() {
     else bench.push(m);
   }
   return { teams, bench };
+}
+
+/** Boks: aynı isimle katılan iki telefon tek boksördür (sol el + sağ el) */
+function boxGroups() {
+  const ms = [...state.members.values()].filter((m) => m.connected).sort((a, b) => a.joinedAt - b.joinedAt);
+  const groups = [];
+  const byName = new Map();
+  for (const m of ms) {
+    const k = m.name.trim().toLocaleLowerCase('tr');
+    const g = byName.get(k);
+    if (g && g.length < 2) g.push(m);
+    else { const ng = [m]; byName.set(k, ng); groups.push(ng); }
+  }
+  return groups;
+}
+
+function boxerIndexOf(cid) {
+  const g = state.game;
+  if (!g) return -1;
+  if (g.training) return (g.boxer.cids || []).includes(cid) ? 0 : -1;
+  return g.boxers.findIndex((b) => (b.cids || []).includes(cid));
+}
+
+function boxSlotHtml(gr) {
+  const m = gr[0];
+  const hands = gr.map((x) => (x.hand === 'L' ? 'Sol' : 'Sağ'));
+  const phones = gr.length === 2 ? `2 telefon (${hands.join(' + ')})${gr[0].hand === gr[1].hand ? ' ⚠️ iki telefon da aynı el' : ''}` : `1 telefon · ${hands[0]} el`;
+  const cal = gr.map((x) => (x.cal === 'ok' ? '✅' : x.cal === 'running' ? '🔄 kalibre ediyor' : '⏳ kalibrasyon gerekli')).join(' ');
+  return `<div class="slot human"><div class="av" style="background:${m.color}">${esc(m.name[0] || '?').toUpperCase()}</div><div class="nm">${esc(m.name)}<small>🥊 ${phones} · ${cal}</small></div></div>`;
 }
 
 function slotHtml(m, i, team) {
@@ -275,6 +342,7 @@ function slotHtml(m, i, team) {
 function renderLobby(soft = false) {
   if (state.playing) return;
   const { teams, bench } = roster();
+  if (state.sport === 'boxing') return renderBoxLobby(bench, soft);
   const bowling = state.sport === 'bowling' || state.sport === 'golf';
   const golf = state.sport === 'golf';
   $('#team0h').textContent = golf ? 'Golfçüler · herkes kendi topunu oynar (en fazla 4)' : bowling ? 'Oyuncular · sırayla atar (en fazla 4)' : 'Takım A · yakın taraf';
@@ -306,6 +374,23 @@ function renderLobby(soft = false) {
   $('#benchWrap').innerHTML = bench.length
     ? `Yedekte bekleyenler: ${bench.map((m) => esc(m.name)).join(', ')}${state.sport !== 'tennis' ? ' — en fazla 4 kişi oynar.' : ' — 2v2 moduna geçerek oyuna alabilirsin.'}`
     : '';
+  if (!soft) broadcastLobby();
+}
+
+function renderBoxLobby(bench, soft) {
+  const { groups } = roster();
+  const training = state.bxmode === 'training';
+  const lv = { easy: 'Kolay', normal: 'Orta', hard: 'Zor' }[state.bxcpu];
+  $('#team0h').textContent = 'Boksör 1 · mavi köşe';
+  $('#team1h').textContent = training ? 'Antrenör' : 'Boksör 2 · kırmızı köşe';
+  const empty = '<div class="slot cpu"><div class="av" style="background:#334155">📱</div><div class="nm">Telefon bekleniyor<small>QR kodu okutup katıl</small></div></div>';
+  $('#team0').innerHTML = `<div style="display:flex;flex-direction:column;gap:10px">${groups[0] ? boxSlotHtml(groups[0]) : empty}</div>`;
+  $('#team1').innerHTML = `<div style="display:flex;flex-direction:column;gap:10px">${training
+    ? '<div class="slot cpu"><div class="av" style="background:#334155">🎯</div><div class="nm">Pad antrenörü<small>Komut verir: yumruk at ya da savun · 60 sn</small></div></div>'
+    : groups[1] ? boxSlotHtml(groups[1])
+      : `<div class="slot cpu"><div class="av" style="background:#334155">🤖</div><div class="nm">Robo Kaan<small>CPU · ${lv} · ikinci oyuncu katılırsa o oynar</small></div></div>`}</div>`;
+  $('#benchWrap').innerHTML = (bench.length ? `Yedekte bekleyenler: ${bench.map((m) => esc(m.name)).join(', ')} — boksta 2 boksör dövüşür.<br>` : '')
+    + 'İki telefonla (iki el) oynamak için ikinci telefonla da <b>aynı isimle</b> katıl ve diğer eli seç.';
   if (!soft) broadcastLobby();
 }
 
@@ -352,6 +437,8 @@ function prepCanvas() {
   $('#lobby').classList.add('hidden');
   $('#game').classList.remove('hidden');
   $('#overlay').classList.add('hidden');
+  $('#boxHud').classList.add('hidden');
+  showPrompt('');
   const old = $('#canvas');
   const cv = document.createElement('canvas');
   cv.id = 'canvas';
@@ -418,12 +505,52 @@ function startGolf() {
   renderChips();
 }
 
+function startBoxing() {
+  const { groups } = roster();
+  const training = state.bxmode === 'training';
+  const toBoxer = (gr) => ({
+    name: gr[0].name, color: gr[0].color, hand: gr[0].hand, phones: gr.length, human: true, cids: gr.map((m) => m.cid),
+  });
+  const boxers = groups.map(toBoxer);
+  const used = new Set(boxers.map((b) => b.color));
+  if (!boxers.length) boxers.push({ name: 'Robo Ece', color: COLORS[0].hex, hand: 'R', phones: 1, human: false, cids: [] });
+  if (!training && boxers.length < 2) {
+    const col = COLORS.find((c) => !used.has(c.hex) && c.hex !== boxers[0].color) || COLORS[1];
+    boxers.push({ name: 'Robo Kaan', color: col.hex, hand: 'R', phones: 1, human: false, cids: [] });
+  }
+  if (state.renderer) state.renderer.dispose();
+  const cv = prepCanvas();
+  $('#scoreboard').classList.add('hidden');
+  $('#bowlHud').classList.add('hidden');
+  $('#golfHud').classList.add('hidden');
+  const { game, renderer } = createBoxing(cv, { boxers, rounds: +state.bxrounds, difficulty: state.bxcpu, training });
+  state.game = game;
+  state.renderer = renderer;
+  state.playing = true;
+  const alive = () => state.playing && state.game === game;
+  state.boxCtx = {
+    send, showCall, showPrompt, alive,
+    member: (cid) => state.members.get(cid),
+    calState: (cid) => { const m = state.members.get(cid); return m && m.connected ? m.cal || 'need' : 'ok'; },
+    rematch: () => startMatch(),
+    backToLobby: () => backToLobby(),
+  };
+  wireBoxing(game, renderer, state.boxCtx);
+  keepAwake();
+  const cids = new Set(boxers.flatMap((b) => b.cids));
+  for (const m of state.members.values()) send(m, { t: 'phase', phase: cids.has(m.cid) ? 'game' : 'spectate', sport: 'boxing', training });
+  renderChips();
+  if (training) sfx.whistle();
+}
+
 function startMatch() {
   unlockAudio();
   if (state.sport === 'bowling') return startBowling();
   if (state.sport === 'golf') return startGolf();
+  if (state.sport === 'boxing') return startBoxing();
   $('#bowlHud').classList.add('hidden');
   $('#golfHud').classList.add('hidden');
+  $('#boxHud').classList.add('hidden');
   $('#scoreboard').classList.remove('hidden');
   const { teams } = roster();
   const n = perTeam();
@@ -478,6 +605,11 @@ function startMatch() {
 function setPlayerHuman(m, on) {
   const g = state.game;
   if (!g) return;
+  if (state.sport === 'boxing') {
+    const list = g.training ? [g.boxer] : g.boxers;
+    for (const b of list) if ((b.cids || []).includes(m.cid)) b.human = b.cids.some((c) => { const x = state.members.get(c); return x && x.connected; }) || g.training;
+    return;
+  }
   const p = g.players.find((q) => q.cid === m.cid);
   if (!p) return;
   p.human = on;
@@ -581,6 +713,11 @@ function scoreForTeam(sc, team) {
 function sendGameStateTo(m) {
   const g = state.game;
   if (!g) return;
+  if (state.sport === 'boxing') {
+    if (boxerIndexOf(m.cid) < 0) return send(m, { t: 'phase', phase: 'spectate', sport: 'boxing' });
+    if (state.boxCtx && state.boxCtx.sendStateTo) state.boxCtx.sendStateTo(m.cid);
+    return;
+  }
   const p = g.players.find((q) => q.cid === m.cid);
   if (!p) return send(m, { t: 'phase', phase: 'spectate', sport: state.sport });
   if (state.sport === 'golf') {
@@ -622,7 +759,8 @@ function renderScore(sc = state.game.snapshot()) {
 function renderChips() {
   const g = state.game;
   if (!g || !state.playing) return;
-  $('#pchips').innerHTML = g.players.filter((p) => p.cid).map((p) => {
+  const list = g.players || (g.training ? [g.boxer] : g.boxers).flatMap((b) => (b.cids || []).map((cid) => ({ cid, name: b.name, color: b.color })));
+  $('#pchips').innerHTML = list.filter((p) => p.cid).map((p) => {
     const m = memberOf(p);
     const ok = m && m.connected;
     const via = m && m.kind === 'relay' ? ' ☁️' : '';
@@ -700,6 +838,9 @@ function backToLobby() {
   sfx.rumble(0);
   $('#bowlHud').classList.add('hidden');
   $('#golfHud').classList.add('hidden');
+  $('#boxHud').classList.add('hidden');
+  showPrompt('');
+  state.boxCtx = null;
   $('#scoreboard').classList.remove('hidden');
   if (state.renderer) { state.renderer.dispose(); state.renderer = null; }
   $('#game').classList.add('hidden');
@@ -730,6 +871,14 @@ window.addEventListener('keydown', (e) => {
   if (!g) return;
   if (state.sport === 'golf') {
     if (state.golfKeys && state.golfKeys.key(e)) e.preventDefault();
+    return;
+  }
+  if (state.sport === 'boxing') {
+    // klavyeyle test: J düz, K kroşe, L aparkat (Shift: gövdeye), oklar poz, Boşluk açık
+    const pk = { KeyJ: 'jab', KeyK: 'hook', KeyL: 'upper' }[e.code];
+    const ps = { ArrowUp: 'high', ArrowDown: 'low', ArrowLeft: 'left', ArrowRight: 'right', Space: 'open' }[e.code];
+    if (pk) { e.preventDefault(); g.punch(0, { type: pk, power: 0.9, body: e.shiftKey }, 0); }
+    if (ps) { e.preventDefault(); g.setPose(0, ps, 0); }
     return;
   }
   if (state.sport === 'bowling') {

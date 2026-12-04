@@ -2,6 +2,7 @@ import { createClient } from '../net/transport.js';
 import { SwingDetector, requestMotionPermission } from './swing.js';
 import { BowlSwing } from './bowl.js';
 import { GolfSwing } from './golfswing.js';
+import { BoxTracker, POSE_NAMES, TYPE_NAMES, CALIBRATION_STEPS } from './boxing.js';
 import { unlockAudio, sfx } from '../core/audio.js';
 import { COLORS } from '../games/tennis/constants.js';
 
@@ -113,7 +114,7 @@ const detector = new SwingDetector({
 const sens = store.get('sens', 0.5);
 $('#sens').value = sens;
 detector.setSensitivity(sens);
-$('#sens').addEventListener('input', (e) => { detector.setSensitivity(+e.target.value); bowl.setSensitivity(+e.target.value); golf.setSensitivity(+e.target.value); store.set('sens', +e.target.value); });
+$('#sens').addEventListener('input', (e) => { detector.setSensitivity(+e.target.value); bowl.setSensitivity(+e.target.value); golf.setSensitivity(+e.target.value); box.setSensitivity(+e.target.value); store.set('sens', +e.target.value); });
 
 function start(code, granted) {
   $('#joinView')?.classList.add('hidden');
@@ -121,7 +122,7 @@ function start(code, granted) {
   $('#meName').textContent = me.name;
   paintMe();
   setPad('Bağlanıyor…', `Oda ${code}`);
-  if (granted) { detector.enable(); bowl.enable(); golf.enable(); }
+  if (granted) { detector.enable(); bowl.enable(); golf.enable(); box.enable(); }
   else $('#lastSwing').textContent = 'Hareket izni yok — sayfayı yenileyip izin ver';
 
   setTimeout(() => {
@@ -138,6 +139,7 @@ function start(code, granted) {
       everConnected = true;
       $('#meNet').textContent = `Bağlandı · ${linkLabel()}`;
       client.send({ t: 'hello', cid, name: me.name, color, hand });
+      sendBoxCal();
     },
     onStage(text) {
       if (!client || !client.connected) { $('#meNet').textContent = text; }
@@ -198,7 +200,8 @@ function onMsg(msg) {
     case 'phase':
       phase = msg.phase;
       if (msg.sport) sport = msg.sport;
-      setSportView(phase === 'game' && sport !== 'tennis' ? sport : null);
+      setSportView(sport === 'boxing' && (phase === 'lobby' || phase === 'game') ? 'boxing' : phase === 'game' && sport !== 'tennis' ? sport : null);
+      if (sport === 'boxing') onBoxPhase(msg);
       if (phase === 'game' && sport === 'golf') { $('#gBig').textContent = 'Golf başlıyor ⛳'; $('#gSub').textContent = 'Saha hazırlanıyor…'; setGolfEnabled(false); }
       if (phase === 'lobby') setPad('Lobidesin ✅', sport === 'bowling' ? 'Herkes katılınca oyunu başlat. Telefonu top gibi kavra.' : sport === 'golf' ? 'Herkes katılınca oyunu başlat. Telefonu golf sopası gibi iki elinle tut.' : 'Herkes katılınca iPad\'den ya da buradan maçı başlat. Telefonu raket sapı gibi tut.');
       else if (phase === 'game') setPad('Maç başlıyor!', 'Hazır ol…');
@@ -207,6 +210,10 @@ function onMsg(msg) {
       break;
     case 'lobby': {
       if (msg.sport) sport = msg.sport;
+      if (msg.sport === 'boxing') {
+        if (phase === 'lobby') $('#xSub').textContent = `🥊 Boks · ${msg.players.length} telefon: ${[...new Set(msg.players.map((p) => p.name))].join(', ')}. Kalibrasyonu yap, sonra maçı başlat.`;
+        break;
+      }
       if (msg.sport === 'golf') {
         $('#padSub').textContent = `⛳ Golf · ${msg.players.length} oyuncu: ${msg.players.map((p) => p.name).join(', ')}. iPad'den ya da buradan oyunu başlat.`;
         break;
@@ -263,6 +270,8 @@ function onMsg(msg) {
       vibrate(msg.won ? [30, 60, 30] : 120);
       break;
     case 'bturn': onBowlTurn(msg); break;
+    case 'bxstate': case 'bxguard': case 'bxbreak': case 'bxres': case 'bxhit': case 'bxdown': case 'bxrej': case 'bxcue': case 'bxtres':
+      onBoxMsg(msg); break;
     case 'ghole':
       setSportView('golf');
       gTurn = false; setGolfEnabled(false);
@@ -306,7 +315,9 @@ function onMsg(msg) {
       phase = 'over';
       setSportView(false);
       clearCue();
-      setPad(msg.won ? 'KAZANDIN! 🏆' : 'Maç bitti', msg.won ? 'Harika maçtı!' : `${msg.winner} kazandı. Rövanş?`);
+      if (msg.score != null && sport === 'boxing') setPad('Antrenman bitti 🎯', `${msg.score} puan. Tekrar?`);
+      else setPad(msg.won ? 'KAZANDIN! 🏆' : 'Maç bitti', msg.won ? 'Harika maçtı!' : `${msg.winner} kazandı. Rövanş?`);
+      boxSt.phase = 'over';
       vibrate(msg.won ? [50, 80, 50, 80, 120] : 200);
       showButtons();
       break;
@@ -355,6 +366,7 @@ function setSportView(view) {
   if (view === false) view = null;
   $('#bowlPad').classList.toggle('hidden', view !== 'bowling');
   $('#golfPad').classList.toggle('hidden', view !== 'golf');
+  $('#boxPad').classList.toggle('hidden', view !== 'boxing');
   $('#pad').classList.toggle('hidden', !!view);
   document.querySelector('.ctl-bottom').classList.toggle('hidden', !!view);
 }
@@ -442,7 +454,7 @@ function clearCue() {
 $('#startBtn').addEventListener('click', () => client && client.send({ t: 'start' }));
 $('#rematchBtn').addEventListener('click', () => { phase = 'game'; showButtons(); client && client.send({ t: 'rematch' }); });
 $('#settingsBtn').addEventListener('click', () => $('#settings').classList.toggle('hidden'));
-$('#testSwing').addEventListener('click', () => { if (sport === 'golf') { if (gTurn) golf.fake(0.8, 0, 0); } else if (sport === 'bowling') { if (myTurn) bowl.fake(0.65, 0.45, 0); } else detector.fake(0.7, 'top'); });
+$('#testSwing').addEventListener('click', () => { if (sport === 'boxing') box.fake(['jab', 'hook', 'upper'][(Math.random() * 3) | 0], 0.8); else if (sport === 'golf') { if (gTurn) golf.fake(0.8, 0, 0); } else if (sport === 'bowling') { if (myTurn) bowl.fake(0.65, 0.45, 0); } else detector.fake(0.7, 'top'); });
 $('#leaveBtn').addEventListener('click', () => { client && client.close(); location.href = 'play.html'; });
 
 const lobBtn = $('#lobBtn');
@@ -643,6 +655,211 @@ if ('ontouchstart' in window) {
   gh.addEventListener('pointercancel', gHoldEnd);
 }
 gh.addEventListener('contextmenu', (e) => e.preventDefault());
+
+/* ---------------------------------------------------------- boks */
+
+const box = new BoxTracker({
+  onPunch(r) {
+    if (sport !== 'boxing') return;
+    const pw = Math.round(r.power * 100);
+    $('#xLast').textContent = r.recognized ? `${TYPE_NAMES[r.type]}${r.body ? ' (gövde)' : ''} · %${pw}` : `? ${TYPE_NAMES[r.type]} gibi · %${pw}`;
+    $('#xLast').classList.toggle('bad', !r.recognized);
+    if (client && phase === 'game') client.send({ t: 'bxpunch', type: r.type, power: r.power, body: r.body, ok: r.recognized, conf: r.conf });
+    vibrate(r.recognized ? 12 : [8, 30, 8]);
+  },
+  onPose(p) {
+    if (sport !== 'boxing') return;
+    paintPose(p);
+    if (client && phase === 'game') client.send({ t: 'bxpose', pose: p });
+  },
+  onQuality() { sendBoxCal(); paintBoxCal(); },
+  onCalStep(st) { paintCalStep(st); },
+  onCalDone() {
+    $('#xCalErr').textContent = '';
+    vibrate([40, 60, 40]);
+    sendBoxCal();
+    paintBoxCal();
+    $('#xDbg').textContent = 'Kalibrasyon tamam ✅ Şimdi deneyebilirsin: pozlar ve yumruklar aşağıda görünür.';
+  },
+  onGuardCheck(r) {
+    if (r.result === 'fixed') $('#xDbg').textContent = `Gard açısı ${r.angle}° kaymıştı, düzeltildi.`;
+    else if (r.result === 'bad') $('#xDbg').textContent = 'Telefonu farklı tutuyorsun: raunt arasında yeniden kalibre et.';
+  },
+}, { hand });
+box.setSensitivity(sens);
+
+const boxSt = { phase: null, training: false };
+const calState = () => (box.calib ? 'running' : box.calibrated ? 'ok' : 'need');
+function sendBoxCal() { if (client && client.connected !== false) client.send({ t: 'bxcal', state: calState(), why: box.quality.why }); }
+
+// poz çipleri
+$('#xPoses').innerHTML = ['high', 'low', 'left', 'right', 'down', 'open'].map((p) => `<span data-p="${p}">${POSE_NAMES[p]}</span>`).join('');
+function paintPose(p) { for (const el of $('#xPoses').children) el.classList.toggle('on', el.dataset.p === p); }
+paintPose('open');
+
+function paintHand() { $('#xHandSeg').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === hand)); }
+paintHand();
+$('#xHandSeg').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b || box.calib) return;
+  if (boxSt.phase && boxSt.phase !== 'over' && phase === 'game') return; // maç sırasında el değişmez
+  hand = b.dataset.v;
+  store.set('hand', hand);
+  box.setHand(hand);
+  paintHand();
+  client && client.send({ t: 'bxhand', hand });
+  sendBoxCal();
+  paintBoxCal();
+});
+
+const QUAL_TXT = { pose: 'Gard duruşun kalibrasyondakinden farklı görünüyor (telefonu farklı tutuyor olabilirsin).', punch: 'Son yumrukların çoğu tanınmadı.' };
+
+/** Kalibrasyon kartı: ne zaman görünür? Lobide her zaman; maçta sadece raunt arasında, öneri varsa ya da kalibrasyonsuzsa. */
+function paintBoxCal() {
+  const inFight = phase === 'game' && boxSt.phase && boxSt.phase !== 'break' && boxSt.phase !== 'over' && !(boxSt.phase === 'intro' && !box.calibrated);
+  const show = !!box.calib || (sport === 'boxing' && (phase === 'lobby' || !box.calibrated || (boxSt.phase === 'break' && !box.quality.ok)));
+  $('#xCal').classList.toggle('hidden', !show || (inFight && !box.calib && box.calibrated));
+  $('#xRecal').classList.toggle('hidden', !!box.calib || !box.calibrated || inFight);
+  $('#xStartBtn').classList.toggle('hidden', phase !== 'lobby' || !!box.calib);
+  $('#xHandBox').classList.toggle('hidden', !!box.calib || (phase === 'game' && boxSt.phase !== 'over'));
+  if (box.calib) return;
+  $('#xCalBar').style.width = '0%';
+  $('#xCalDots').innerHTML = '';
+  $('#xCalCancel').classList.add('hidden');
+  $('#xCalBtn').classList.remove('hidden');
+  if (!box.calibrated) {
+    $('#xCalTitle').textContent = 'Kalibrasyon gerekli';
+    $('#xCalStep').textContent = '~25 sn';
+    $('#xCalText').innerHTML = 'Telefonu yumruğunda, maçtaki gibi sıkıca tut. Telefon seni adım adım yönlendirir: gard, alçak gard, sola / sağa eğilme, kol aşağı, sonra 3\'er düz, kroşe ve aparkat. Ekrana bakmana gerek yok: her adım bitince telefon titrer.';
+    $('#xCalErr').textContent = '';
+    $('#xCalBtn').textContent = 'Kalibrasyonu başlat';
+  } else if (!box.quality.ok) {
+    $('#xCalTitle').textContent = 'Kalibrasyon önerilir';
+    $('#xCalStep').textContent = '';
+    $('#xCalText').textContent = QUAL_TXT[box.quality.why] || '';
+    $('#xCalErr').textContent = '';
+    $('#xCalBtn').textContent = 'Şimdi kalibre et (~25 sn)';
+  } else {
+    $('#xCalTitle').textContent = 'Kalibre edildi ✅';
+    $('#xCalStep').textContent = '';
+    $('#xCalText').textContent = 'Denemek için gard al, eğil, yumruk at: aşağıda neyin algılandığını görürsün. Telefonu farklı tutarsan yeniden kalibre et.';
+    $('#xCalErr').textContent = '';
+    $('#xCalBtn').classList.add('hidden');
+  }
+}
+
+let lastStepIdx = -1;
+function paintCalStep(st) {
+  $('#xCal').classList.remove('hidden');
+  $('#xCalBtn').classList.add('hidden');
+  $('#xCalCancel').classList.remove('hidden');
+  $('#xRecal').classList.add('hidden');
+  $('#xStartBtn').classList.add('hidden');
+  $('#xHandBox').classList.add('hidden');
+  $('#xCalTitle').textContent = st.title;
+  $('#xCalStep').textContent = `${st.idx + 1}/${st.n}`;
+  $('#xCalText').textContent = st.text;
+  $('#xCalErr').textContent = st.error || '';
+  $('#xCalDots').innerHTML = CALIBRATION_STEPS.map((s, i) => `<i class="${i < st.idx ? 'done' : i === st.idx ? 'cur' : ''}"></i>`).join('');
+  const f = st.kind === 'punch' ? st.count / st.need : st.hold || 0;
+  $('#xCalBar').style.width = `${Math.round(f * 100)}%`;
+  if (st.idx !== lastStepIdx) { if (lastStepIdx >= 0) vibrate([30, 50, 30]); lastStepIdx = st.idx; }
+  else if (st.kind === 'punch' && st.count) vibrate(15);
+  if (st.error) vibrate(150);
+}
+
+$('#xCalBtn').addEventListener('click', () => {
+  if (phase === 'game' && boxSt.phase && !['break', 'intro', 'over'].includes(boxSt.phase)) return;
+  lastStepIdx = -1;
+  box.startCalibration();
+  sendBoxCal();
+});
+$('#xRecal').addEventListener('click', () => $('#xCalBtn').click());
+$('#xCalCancel').addEventListener('click', () => { box.cancelCalibration(); sendBoxCal(); paintBoxCal(); });
+$('#xStartBtn').addEventListener('click', () => client && client.send({ t: 'start' }));
+
+function setHp(me, op, opName) {
+  $('#xHp').classList.remove('hidden');
+  if (me != null) $('#xHpMe').style.width = `${me}%`;
+  if (op != null) $('#xHpOp').style.width = `${op}%`;
+  if (opName) $('#xOpName').textContent = opName;
+}
+
+function onBoxPhase(msg) {
+  if (phase === 'lobby') {
+    boxSt.phase = null;
+    $('#xBig').textContent = 'Boks 🥊';
+    $('#xSub').textContent = 'Kalibrasyonu yap, sonra maçı başlat.';
+    $('#xHp').classList.add('hidden');
+    $('#xDbg').textContent = '';
+  } else if (phase === 'game') {
+    boxSt.training = !!msg.training;
+    boxSt.phase = 'intro';
+    $('#xBig').textContent = boxSt.training ? 'Pad antrenmanı 🎯' : 'Maç başlıyor 🥊';
+    $('#xSub').textContent = box.calibrated ? 'Gard al!' : 'Önce kalibrasyonu tamamla: maç seni bekliyor.';
+    $('#xHp').classList.toggle('hidden', boxSt.training);
+  }
+  sendBoxCal();
+  paintBoxCal();
+}
+
+function onBoxMsg(msg) {
+  setSportView('boxing');
+  switch (msg.t) {
+    case 'bxstate':
+      boxSt.phase = msg.phase;
+      if (msg.training) { boxSt.training = true; break; }
+      setHp(msg.hp, msg.ophp, msg.op);
+      if (msg.phase === 'intro') { $('#xBig').textContent = `${msg.round}. raunt · GARD AL!`; $('#xSub').textContent = `Rakip: ${msg.op}`; }
+      else if (msg.phase === 'fight') { $('#xBig').textContent = 'BOKS! 🥊'; $('#xSub').textContent = `${msg.round}/${msg.rounds}. raunt · rakip ${msg.op}`; }
+      else if (msg.phase === 'break') { $('#xBig').textContent = 'Raunt arası'; $('#xSub').textContent = box.quality.ok ? 'Nefeslen, kol aşağı değil gard yukarı 😉' : 'Kalibrasyon önerilir: aşağıdan yapabilirsin, maç seni bekler.'; }
+      paintBoxCal();
+      break;
+    case 'bxguard':
+      box.guardCheck(2.5);
+      $('#xBig').textContent = 'GARD AL!';
+      vibrate(30);
+      break;
+    case 'bxbreak':
+      boxSt.phase = 'break';
+      $('#xBig').textContent = `${msg.round}. raunt bitti`;
+      $('#xSub').textContent = box.quality.ok ? `${msg.next}. raunt birazdan` : 'Kalibrasyon önerilir: aşağıdan yapabilirsin, maç seni bekler.';
+      paintBoxCal();
+      break;
+    case 'bxres': {
+      const what = TYPE_NAMES[msg.type] + (msg.body ? ' (gövde)' : '');
+      const r = { hit: `İSABET${msg.counter ? ' · KARŞI!' : ''} −${Math.round(msg.dmg)}`, block: 'bloklandı', dodge: 'rakip sıyrıldı' }[msg.result];
+      $('#xDbg').textContent = `${what}: ${r}`;
+      if (msg.result === 'hit') vibrate(msg.counter ? [20, 30, 40] : 20);
+      break;
+    }
+    case 'bxhit': {
+      if (msg.result === 'hit') { vibrate(msg.dmg >= 10 ? [80, 40, 80] : 60); $('#xDbg').textContent = `Yedin: ${TYPE_NAMES[msg.type]} −${Math.round(msg.dmg)}`; }
+      else $('#xDbg').textContent = msg.result === 'block' ? `${TYPE_NAMES[msg.type]} blokladın 🛡️` : `${TYPE_NAMES[msg.type]}tan sıyrıldın! Şimdi KARŞI vur!`;
+      if (msg.hp != null) setHp(msg.hp, null);
+      break;
+    }
+    case 'bxdown':
+      if (msg.tko) { $('#xBig').textContent = msg.you ? 'TKO 😵' : 'Rakip TKO! 🏆'; break; }
+      if (msg.you) { $('#xBig').textContent = `YERDESİN! ${msg.n || ''}`; $('#xSub').textContent = `Kalkmak için yumruk at: ${msg.have}/${msg.need}`; vibrate(msg.n ? 40 : [100, 50, 100]); }
+      else { $('#xBig').textContent = `Rakip yerde! ${msg.n || ''}`; $('#xSub').textContent = 'Nötr köşede bekle…'; }
+      break;
+    case 'bxrej':
+      $('#xDbg').textContent = { busy: 'Kol toparlanıyor: yumrukları biraz aralıklı at.', stun: 'Sersemledin! Bir an bekle.', phase: '' }[msg.why] || '';
+      break;
+    case 'bxcue':
+      $('#xBig').textContent = msg.text;
+      $('#xSub').textContent = msg.kind === 'attack' ? 'Yumruk at!' : 'Savun!';
+      vibrate(15);
+      break;
+    case 'bxtres':
+      $('#xBig').textContent = msg.ok ? `✅ +${msg.pts}` : '❌';
+      $('#xSub').textContent = `Puan ${msg.score} · seri ${msg.streak}`;
+      $('#xDbg').textContent = msg.ok ? (msg.react != null ? `Tepki ${msg.react} ms` : 'Doğru savunma') : `Algılanan: ${msg.got}`;
+      if (!msg.ok) vibrate(120);
+      break;
+  }
+}
 
 /* --------------------------------------------------- ekran açık kalsın */
 let wakeLock = null;
