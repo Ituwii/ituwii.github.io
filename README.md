@@ -7,6 +7,7 @@ Telefonunu rakete çeviren, tarayıcıda çalışan çok oyunculu spor oyunu. Oy
 Şu an üç oyun var:
 - **Tenis:** 1v1 ve 2v2 (çiftler). Eksik oyuncuların yerine CPU girer.
 - **Bowling:** 1–4 kişi sırayla atar, isteğe bağlı CPU rakip. Gerçekçi pist ve lobut fiziği, bilek çevirerek falso.
+- **Boks:** 1v1 (iki oyuncu bölünmüş ekran ya da CPU'ya karşı) ve pad antrenmanı. Oyuncu 1 ya da 2 telefonla (iki el) oynar. İlk maçtan önce 25 sn'lik kalibrasyon.
 - **Golf:** 1–4 kişi, 6 farklı saha × 9 delik = 54 delik, ayrıca her seferinde yeni üretilen "Karışık" saha. Wii'deki gibi TUT'a basılı tutup gerçek golf sallaması.
 
 Kod her oyun `js/games/<oyun>/` altında olacak şekilde modülerdir.
@@ -68,6 +69,20 @@ Kurallar gerçek tenisle aynı: 15-30-40, deuce/avantaj, servis kutusu, 2. servi
 - Putter'da menzil mesafeye göre kademelidir (3–45 m). Güç geri çekme açısından gelir (orta hassasiyette 30° = %100, tempo ±%10 düzeltir), yani çubukta görülen ile vuruş aynıdır. Green'deki oklar eğimi gösterir.
 - Kurallar: stroke play, su +1 ceza (girdiği yerin yakınından), saha dışı vuruş + mesafe, 10 vuruşta topu alma. Hassasiyet: Kolay / Orta / Gerçekçi.
 
+### Boks
+
+| Hareket | Oyunda |
+|---|---|
+| Gard (yumruk çenede) | Kafa bloğu: düzü keser |
+| Alçak gard | Gövdeyi ve aparkatı keser |
+| Sola / sağa eğil | Düz ve kroşe boşa gider |
+| Düz / kroşe / aparkat | Telefon hareketin türünü kalibrasyondaki kişisel "imzana" göre tanır |
+| Alçak garddan yumruk | Gövdeye vuruş |
+| Başarılı savunmadan hemen sonra yumruk | KARŞI (×1.5) |
+
+- **Hareket analizi** (`js/controller/boxing.js`): yönelim izleme (jiroskop + yerçekimi), dünya çerçevesinde ivme, poz = yerçekimi yönü (kalibre pozlara en yakın), yumruk = en yüksek hız vektörü + toplam dönüş → kişisel şablona en yakın.
+- Kurallar: 3 × 60 sn raunt, nakavtta 10 sayım (yumruk atarak kalkılır), 3. düşüş TKO, süre biterse en çok hasar veren kazanır.
+
 ## Teknik
 
 - **Sunucu yok, tamamen statik site.** Sadece HTML, CSS ve JS; derleme adımı yok. GitHub Pages, Netlify ya da Cloudflare Pages gibi herhangi bir HTTPS statik hostingte çalışır.
@@ -95,6 +110,8 @@ js/games/bowling/     bowling: pist fiziği, lobut çarpışmaları, skor, CPU, 
 js/host/bowling.js    bowling için iPad tarafı (skor kartı, sesler, mesajlar)
 js/games/golf/        golf: saha üretimi, top fiziği, kurallar, CPU, 3D saha
 js/host/golf.js       golf için iPad tarafı (HUD, skor kartı, sesler)
+js/games/boxing/      boks: kurallar, savunma, CPU, pad antrenmanı, 3D ring
+js/host/boxing.js     boks için iPad tarafı (HUD, sesler, mesajlar)
 js/core/audio.js      prosedürel sesler
 tests/                motor testleri (node --test)
 ```

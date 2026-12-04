@@ -840,6 +840,7 @@ function backToLobby() {
   $('#bowlHud').classList.add('hidden');
   $('#golfHud').classList.add('hidden');
   $('#boxHud').classList.add('hidden');
+  $('#game').classList.remove('boxing');
   showPrompt('');
   state.boxCtx = null;
   $('#scoreboard').classList.remove('hidden');

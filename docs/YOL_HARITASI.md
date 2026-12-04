@@ -9,7 +9,7 @@
 | ⚔️ Kılıç düellosu | ⭐⭐⭐⭐ | Telefonun açısı kılıcın açısı; bloklamak için açıyı tut. 1v1. | Orta–büyük |
 | 🏹 Okçuluk | ⭐⭐⭐ | Göreli jiroskop nişanı ve "ortala". Basılı tut + geri çek = yayı ger. | Orta |
 | 🏀 Basketbol (3 sayı) / 🥏 Frizbi | ⭐⭐⭐ | Atma hareketi iyi algılanır, ama oyun derinliği az. | Küçük–orta |
-| 🥊 Boks | ⭐⭐ | Wii iki el ister; tek telefonla tek el olur (ya da kişi başı iki telefon). | Orta |
+| ~~🥊 Boks~~ | ✅ | 2026-12-04'te yapıldı (1 ya da 2 telefon). | — |
 | 🚣 Kano / bisiklet / uçuş | ⭐⭐ | Daha çok eğme; "sallama" hissi zayıf. | Orta |
 
 **Telefonun Wii kumandasından farkı:** Kızılötesi ile ekrana nişan alma yok; jiroskopla göreli nişan yapılır ve ara ara "ortala" gerekir. Fiziksel düğme yerine başparmakla basılı tutulan alan var.
@@ -52,3 +52,4 @@
 
 - Golf canlı çubuğu gerçek hızı göstersin mi?
 - Sıradaki oyun hangisi?
+- Boks: telefonla poz algılama yeterli mi, yoksa iPad kamerası mı? (gerçek cihaz denemesinden sonra)

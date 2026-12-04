@@ -113,6 +113,41 @@ Bu belge **Algoritma / Hassasiyet** hattının temelidir. Bir sabiti değiştiri
   - kıpırdamada çubuğun sıfırlanması
   - putter titremesinde vuruş atılmaması
 
+## Boks: `js/controller/boxing.js` → `BoxTracker`
+
+Telefon yumrukta tutulur, ekrana bakılmaz. Bu yüzden `MotionCal`'ın ivme işareti öğrenmesi **kapalı** (`learnSigma:false`; kayıtlı değer kullanılır).
+
+- **Yönelim izleyici:** `q` (cihaz → dünya). Jiroskop integrali (`qstep`, gövde çerçevesi). Eğim düzeltmesi işletim sisteminin yerçekimiyle (`accelerationIncludingGravity − acceleration`), kazanç 4/sn. Yaw serbest.
+- **Doğrusal ivme** dünya çerçevesine çevrilir. Oyuncu tabanı: `F` yatay ileri, `R = F × U` sağ, `U` yukarı.
+- **İleri yön F:** Kalibrasyondaki 3 düz yumruğun hız yönlerinin yatay ortalaması. Gard pozundaki cihaz çerçevesinde `fDev` olarak saklanır. Oyunda gardda sabit dururken `F ← yatay(q·fDev)` (2/sn) ile tazelenir. Böylece jiroskop kayması ve oyuncunun dönmesi düzelir.
+- **Poz:** cihaz çerçevesinde yukarı yönü (alçak geçiren, 0.12 sn). Kalibre pozlara (gard, alçak gard, sola, sağa, kol aşağı) en yakın açı.
+  - Eşik: en yakın diğer poza açının %55'i (7°–25°).
+  - Güncelleme şartı: |ω| < 2.5 rad/sn ve |a| < 4 m/sn². Yeni poz 50 ms kararlı kalmalı.
+  - Yumruk sırasında ve sonraki 0.25 sn boyunca poz **açık**. Kol geri çekilip yavaşlayana kadar açık kalır ("geri alma" önemli).
+- **Yumruk:**
+  - Başlangıç: |a| > `11 − 5·hassasiyet` m/sn² (ortada 8.5). Eşikten önceki 60 ms de integrale katılır.
+  - Hız integrali en yüksek değerden %55'e düşünce (uzanma bitti) ya da en geç 0.28 sn'de biter.
+  - Özellik vektörü: `[dF, dR, dU, 0.15·rF, 0.5·rR, 0.5·rU]`. d = en yüksek hızın yönü, r = toplam dönüş (rad).
+  - Sınıflandırma: kişisel şablonlara en yakın. Tanıma sınırı `maxDist` = kalibrasyon yayılımı × 3 (0.5–0.9). Tanınmayan yumruk iPad'de %60 güçle sayılır.
+  - Güç: `hız / vRef`, `vRef` = kalibrasyon ortanca hızı × 1.1 (1.8–6 m/sn). Sınır 0.15–1.3.
+  - Reddedilenler:
+    - hız < max(0.8, 0.45 × kişisel ortanca) (poz geçişleri yavaş aparkat gibi görünüyordu)
+    - ileri ya da yukarı gitmeyen hareket (`dF < 0.15` ve `dU < 0.45`): geri çekme, gard indirme
+    - kalibrasyonda gard pozundan (≤35°) başlamayan yumruk (kolu garda kaldırmak düz sayılıyordu)
+  - Gövde yumruğu: başlangıç anındaki kararlı poz `low` ise `body: true`.
+  - Sol el: varsayılan şablonlar aynalanır (`dR, rF, rU` işaret değiştirir). Kalibrasyonda zaten kişisel öğrenilir.
+- **Kalibrasyon** (8 adım):
+  - Pozlar: 0.7 sn'den sonra 0.9 sn sabit dur. Gard'a < 8° benzeyen poz reddedilir.
+  - Yumruklar: 3 düz, 3 kroşe, 3 aparkat.
+  - Sonda ayrışma kontrolü: her yumruk kendi şablonuna en yakın olmalı, şablonlar arası mesafe ≥ 0.35. Değilse o adım ipucuyla tekrarlanır.
+  - Kayıt `salla.boxcal`, elle (`R`/`L`) birlikte; el değişince geçersiz olur.
+- **Raunt başı gard kontrolü** (`bxguard`): 2.5 sn içinde 0.6 sn sabit kalınırsa gard açısı ölçülür. 5°–35° kayma: tüm pozlar ve `fDev` en kısa dönüşle düzeltilir. > 35°: kalibrasyon önerilir.
+- **Kalite** (sadece raunt arasında gösterilir):
+  - son 12 yumruğun ≥ 5'i tanınmadıysa
+  - sabit durmanın > %50'si hiçbir poza uymuyorsa
+  - (uymayan + eğilme + kol aşağı) > %60 ise: boksta çoğunlukla gardda durulur; tutuş değişmiş olabilir
+- **Testler:** `tests/boxswing.test.mjs`. Sentetik yumruk: uzanma 0.17–0.22 sn, düz 0.45 m, kroşe yay + 72° dönüş, aparkat yukarı + 63° dönüş.
+
 ## Gerçek cihaz verisi (en önemli eksik)
 
 Tüm algoritmalar sentetik verilerle test edildi. Gerçek telefon kaydıyla hiç ayarlanmadı.

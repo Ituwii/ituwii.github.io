@@ -8,7 +8,7 @@
 Telefonları Wii kumandasına çeviren, tarayıcıda çalışan çok oyunculu spor oyunları.
 - **iPad (ya da TV / bilgisayar)** oyunu gösterir: `host.html`.
 - **Her oyuncu kendi telefonuyla** QR okutup katılır: `play.html`. Telefonun jiroskop ve ivmeölçeri hareketi algılar.
-- **Oyunlar:** 🎾 Tenis (1v1, 2v2, antrenman), 🎳 Bowling (1–4 kişi), ⛳ Golf (1–4 kişi, 54 delik). Sırada yeni oyunlar var: `docs/YOL_HARITASI.md`.
+- **Oyunlar:** 🎾 Tenis (1v1, 2v2, antrenman), 🎳 Bowling (1–4 kişi), ⛳ Golf (1–4 kişi, 54 delik), 🥊 Boks (1v1 / CPU / pad antrenmanı, 1 ya da 2 telefon). Sırada yeni oyunlar var: `docs/YOL_HARITASI.md`.
 - **Hedef:** Wii Sports hissi. Gerçekçi fizik, hassas ve **doğru** hareket algılama, güzel 3D görüntü, en düşük gecikme.
 - **Özgünlük:** Oyunların mekaniklerini Wii'den alıyoruz, ama görünüm, karakterler ve isimler bizim. Nintendo'nun karakterlerini, görsellerini, seslerini ya da isimlerini kopyalama.
 
@@ -41,7 +41,7 @@ Kurallar:
 
 ## 4. Kalite çıtası ("bitti" demeden önce)
 
-1. `npm test` → hepsi geçmeli (şu an 38 test). Yeni davranış için **test ekle**. Hata düzeltirken önce hatayı yakalayan testi yaz, eski kodda başarısız olduğunu gör.
+1. `npm test` → hepsi geçmeli (şu an 71 test). Yeni davranış için **test ekle**. Hata düzeltirken önce hatayı yakalayan testi yaz, eski kodda başarısız olduğunu gör.
 2. Görsel ya da arayüz değişikliğinde Playwright ile ekran görüntüsü al ve **bak**. Ayrıntı `docs/TEST.md`.
 3. Konsol hatası olmamalı. Sayfa hatalarını Playwright ile topla.
 4. Belgeleri güncelle (bkz. §6).
@@ -94,7 +94,7 @@ Kurallar:
 | `docs/HAREKET.md` | Telefon sensörleri, kalibrasyon, tenis / bowling / golf hareket analizleri, ayar sabitleri |
 | `docs/GRAFIK.md` | Three.js sahne kuralları, karakterler, kamera, performans, görsel test |
 | `docs/TEST.md` | Birim testleri, Playwright e2e betikleri, yayın doğrulama |
-| `docs/oyunlar/tenis.md`, `bowling.md`, `golf.md` | Her oyunun kuralları, fiziği, sabitleri, bilinen sorunları ve fikirleri |
+| `docs/oyunlar/tenis.md`, `bowling.md`, `golf.md`, `boks.md` | Her oyunun kuralları, fiziği, sabitleri, bilinen sorunları ve fikirleri |
 | `docs/GECMIS.md` | Kronolojik kullanıcı istekleri, geri bildirimler, kararlar ve dersler |
 | `docs/YOL_HARITASI.md` | Sıradaki oyunlar ve iyileştirmeler |
 | `docs/KULLANIM.md` | Kullanıcı için: yeni sohbet nasıl açılır, hangi komut ne yapar |

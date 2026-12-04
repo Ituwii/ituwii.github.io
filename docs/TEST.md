@@ -3,7 +3,7 @@
 ## Birim ve simülasyon testleri
 
 ```bash
-npm test        # node --test tests/*.test.mjs  (şu an 38 test, ~1-2 dk)
+npm test        # node --test tests/*.test.mjs  (şu an 71 test, ~1-2 dk)
 node --test --test-name-pattern="putter" tests/golfswing.test.mjs   # tek test
 ```
 
@@ -13,6 +13,8 @@ node --test --test-name-pattern="putter" tests/golfswing.test.mjs   # tek test
 | `tests/bowling.test.mjs` | skor (mükemmel oyun 300, karışık oyun), split, falso kıvrılması (hızlı top az kıvrılır), lobutların kendiliğinden devrilmemesi, oluk topu, CPU oyunu bitirir |
 | `tests/bowlswing.test.mjs` | sentetik sarkaç atışı: tutuştan ve ivme işaretinden bağımsızlık, kolu sola çekmek sola falso, karışık jiroskop eksenleri, geri sallarken bırakmak atış sayılmaz |
 | `tests/golf.test.mjs` | 54 deliğin geçerliliği, sopa mesafeleri, falso yönü, putt mesafesi ve delik, CPU'lu 3 delik oyun |
+| `tests/boxing.test.mjs` | savunma tablosu, iki telefonun birleşmesi, gecikme telafisi (geç gelen poz), açık kalma ve karşı yumruk, nakavt / KO / TKO, raunt arası ve kalibrasyon beklemesi, CPU zorluğu, pad antrenmanı |
+| `tests/boxswing.test.mjs` | sentetik boks hareketleri (rastgele tutuş, sağ/sol el, karışık jiroskop eksenleri, çapraz duruş): kalibrasyon, poz algılama, yumruk türü, gövde yumruğu, geri çekme sayılmaz, titreme sayılmaz, güç, ileri yönün tazelenmesi, raunt başı gard kontrolü, kalite uyarısı |
 | `tests/golfswing.test.mjs` | sentetik golf sallaması (yüz, yol, güç), TUT mantığı, putter, kıpırdama ve titreme, çubuk sıfırlanması |
 
 **İlkeler:**
@@ -31,7 +33,8 @@ node --test --test-name-pattern="putter" tests/golfswing.test.mjs   # tek test
 - **Örnek akış:**
   1. host: `host.html?local=1&room=1357`, spor çipine tıkla, seçenekleri seç.
   2. telefon: `play.html?local=1&room=1357`, `#name` doldur, `button[type=submit]`, `waitForURL(/go=1/)`, `#readyBtn`.
-  3. host: `#startBtn`. Oyun durumu `window.__salla.game` ile okunur ve sürülür. Ör. golf: `g.swing(p.idx, {power, face, path})`.
+  3. host: `#startBtn`. Boksta telefonun kalibrasyonu yoksa maç bekler: host'ta `for (const m of __salla.members.values()) m.cal='ok'; __salla.boxCtx.onCal()`. Klavye: J/K/L yumruk, oklar poz.
+  4. Oyun durumu `window.__salla.game` ile okunur ve sürülür. Ör. golf: `g.swing(p.idx, {power, face, path})`.
 - Sayfa hatalarını topla: `page.on('pageerror')`, `page.on('console')` (error ve WebGL uyarıları).
 - Swiftshader yavaştır; 3 delik golf 5 dakikayı aşar. Uzun koşuları arka planda çalıştır, bitmesini bekle, ekran görüntülerine `Read` ile bak.
 - Betikleri depoya değil oturumun scratchpad klasörüne yaz.
