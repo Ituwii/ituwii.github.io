@@ -26,6 +26,10 @@ https://ituwii.github.io. Ana depo `ituwii/ituwii.github.io`, dal `main`. Eski a
 
 Yok.
 
+## Bilinen sorun
+
+- **Seyrek kalan test (2026-12-04):** `npm test` bir kez 71/72 verdi, sonraki 16 koşuda hiç tekrarlamadı. Hangi testin kaldığı kaydedilmedi; rastgeleliğe bağlı bir simülasyon testi olabilir. Tekrar görülürse `not ok` satırını kaydet ve o testi tohumlu (seeded) yap.
+
 ## Önerilen sıradaki adımlar
 
 1. **Boksu gerçek telefonla dene** ve geri bildirime göre ayarla (`/algoritma boks ...`). Görünüm 2026-12-04'te yenilendi (eldiven, salon, seyirci); iPad'de fps ölçülmeli. Sıradaki grafik işleri: düşme animasyonu, yüz ifadeleri, zil sesi, rakip boksörün vücudu (çıplak gövde / kaslar).
