@@ -3,7 +3,7 @@
 ## Birim ve simülasyon testleri
 
 ```bash
-npm test        # node --test tests/*.test.mjs  (şu an 71 test, ~1-2 dk)
+npm test        # node --test tests/*.test.mjs  (şu an 72 test, ~1-2 dk)
 node --test --test-name-pattern="putter" tests/golfswing.test.mjs   # tek test
 ```
 

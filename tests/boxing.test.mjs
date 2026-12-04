@@ -257,3 +257,14 @@ test('antrenman kalibrasyonu olmayan telefonu bekler', () => {
   run(tr, 3.2);
   assert.equal(tr.phase, 'run');
 });
+
+test('kalibrasyon resimleri: her adım için figür, sol el aynalanır', async () => {
+  const { calFigure, CAL_STEP_IDS } = await import('../js/host/boxcal.js');
+  const { CALIBRATION_STEPS } = await import('../js/controller/boxing.js').catch(() => ({ CALIBRATION_STEPS: null }));
+  if (CALIBRATION_STEPS) assert.deepEqual(CAL_STEP_IDS, CALIBRATION_STEPS.map((s) => s.id), 'telefon ve iPad adımları aynı sırada');
+  for (const id of CAL_STEP_IDS) {
+    const r = calFigure(id, 'R'), l = calFigure(id, 'L');
+    assert.match(r, /<svg[\s\S]*class="phone"/, id);
+    if (['jab', 'hook', 'upper'].includes(id)) assert.notEqual(r, l, `${id}: sol el farklı çizilir`);
+  }
+});

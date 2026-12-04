@@ -74,6 +74,7 @@ Kronolojik. Kullanıcının sözleri tırnak içinde, özetle. Yeni oturumlar bu
 
 - **İstek:** "Boks yapmak istiyorum… hareket, geri alma, savunma verileri çok önemli. Kalibrasyon aşaması: elleri yere götürürüz, kafaya götürürüz vs."
 - **Kararlar:** 1 ya da 2 telefon; 1v1 + CPU + pad antrenmanı; Wii gibi raunt + nakavt. Kalibrasyon: "Ne zaman gerekiyorsa söylesin, mümkünse tam raunt ortasında söylemesin."
+- **İstek:** "Kalibrasyon talimatları iPad ekranında, nasıl duracağımızı gösteren resimlerle çıksın." Yapıldı: arkadan görünen figürlü panel.
 - **Kamera fikri:** iPad ön kamerasıyla duruş algılama. Kullanıcı: önce normal algoritma denensin, olmazsa kamera. Değerlendirme `docs/oyunlar/boks.md` → Yedek plan.
 
 ## Dersler (tekrar etme)

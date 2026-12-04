@@ -23,6 +23,7 @@ js/controller/motion.js ortak sensör kalibrasyonu (MotionCal: jiroskop eksen e�
 js/controller/golfswing.js golf sallama analizi (GolfSwing)
 js/controller/boxing.js boks: yönelim izleme, poz, yumruk sınıflandırma, kalibrasyon, kalite (BoxTracker)
 js/host/boxing.js       iPad: boks HUD'u, sesler, telefona boks mesajları
+js/host/boxcal.js       iPad: kalibrasyon talimat paneli (SVG figürler, #bxCalPanel)
 
 js/games/tennis/        constants, ball (top fiziği + predict), scoring, game (TennisGame), characters (ortak karakter modeli!), render
 js/games/bowling/       constants, lane (pist fiziği), deck (lobut çarpışması, cannon-es), scoring, game, render
@@ -77,7 +78,7 @@ telefon (play.html)                           iPad (host.html)
 |---|---|---|
 | Tenis | `swing{power,spin,lob,age}` | `serve`, `cue`, `result`, `timing`, `point`, `over` |
 | Bowling | `aim{pos,ang}`, `hold`, `arm{a}`, `bcancel`, `throw{power,spin,dir}` | `bturn`, `bthrow`, `bres`, `over` |
-| Boks | `bxpunch{type,power,body,ok,conf}`, `bxpose{pose}`, `bxcal{state:'ok'|'need'|'running',why}`, `bxhand{hand}` | `bxstate`, `bxguard` (raunt başı gard kontrolü), `bxbreak`, `bxres` (kendi yumruğun), `bxhit` (yediğin), `bxdown`, `bxrej`, `bxcue`/`bxtres` (antrenman), `over` |
+| Boks | `bxpunch{type,power,body,ok,conf}`, `bxpose{pose}`, `bxcal{state:'ok'|'need'|'running',why}`, `bxcalstep{step}` (iPad'de resimli kalibrasyon talimatı), `bxhand{hand}` | `bxstate`, `bxguard` (raunt başı gard kontrolü), `bxbreak`, `bxres` (kendi yumruğun), `bxhit` (yediğin), `bxdown`, `bxrej`, `bxcue`/`bxtres` (antrenman), `over` |
 | Golf | `gclub{club}`, `gaim{aim}`, `gview{on}`, `gmeter{a,f,hold,done}`, `gpractice{power}`, `gswing{power,face,path}`, `gnext` | `ghole`, `gturn{you,club,clubs,range,dist,lie,wind,...}`, `gclub`, `gshot`, `gres`, `gcard`, `over` |
 
 Yeni mesaj eklerken `js/host/main.js` içindeki `handleMsg` yönlendirmesine ekle. Oyuna özgü mesajlar `case 'gclub': case ...:` gibi gruplanmış.

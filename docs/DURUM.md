@@ -11,11 +11,11 @@ https://ituwii.github.io. Ana depo `ituwii/ituwii.github.io`, dal `main`. Eski a
 - 🎳 Bowling: 1–4 kişi, CPU, 3 / 5 / 10 frame.
 - ⛳ Golf: 1–4 kişi, CPU, 54 delik + Karışık, 3 hassasiyet seviyesi.
 - 🥊 Boks (2026-12-04): 1v1 / CPU / pad antrenmanı, 1 ya da 2 telefon, kalibrasyon. `docs/oyunlar/boks.md`.
-- Testler: 71/71 geçiyor.
+- Testler: 72/72 geçiyor.
 
 ## Gerçek cihazda doğrulanmayanlar (kullanıcıdan geri bildirim bekleniyor)
 
-- **Boksun tamamı** (sadece sentetik veri + Playwright). Özellikle: kalibrasyon adımlarının akışı, eğilme ve gard algılaması, düz / kroşe / aparkat ayrımı, poz geçişlerinin yumruk sayılmaması, iOS'ta ivme işareti. Eğilme / gard zayıfsa yedek plan: iPad kamerası (`docs/oyunlar/boks.md`).
+- **Boksun tamamı** (sadece sentetik veri + Playwright). Özellikle: kalibrasyon adımlarının akışı ve iPad'deki resimli talimatın anlaşılırlığı, eğilme ve gard algılaması, düz / kroşe / aparkat ayrımı, poz geçişlerinin yumruk sayılmaması, iOS'ta ivme işareti. Eğilme / gard zayıfsa yedek plan: iPad kamerası (`docs/oyunlar/boks.md`).
 
 - Golf putter: geri çekmeye dayalı yeni güç (30° = %100), titreme koruması, deneme çubuğunun 3 sn'de silinmesi.
 - Golf TUT: iPhone'da yeni dokunma olaylarıyla basılı tutma.

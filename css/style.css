@@ -349,3 +349,49 @@ a.btn { text-decoration: none; color: inherit; }
 .xhand small { color: var(--muted); }
 /* boksta bağlantı çipleri yan yana (can çubuklarının üstüne binmesin) */
 #game.boxing .pchips { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; max-width: 70vw; }
+
+/* boks kalibrasyonu: iPad'de resimli talimat */
+.bx-calpanel { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 24px; background: rgba(5,8,16,.72); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.bx-calpanel.hidden { display: none; }
+.calgrid { display: grid; gap: 18px; width: min(980px, 100%); }
+.bx-calpanel.multi .calgrid { grid-template-columns: 1fr 1fr; width: min(1300px, 100%); }
+.calcard { padding: 20px 22px; display: flex; flex-direction: column; gap: 12px; border: 2px solid rgba(198,244,50,.45); }
+.calhead { display: flex; align-items: center; gap: 10px; font-size: 20px; }
+.calhead i { width: 14px; height: 14px; border-radius: 50%; }
+.calhead span { margin-left: auto; color: var(--muted); font-weight: 700; font-size: 16px; }
+.caldots { display: flex; gap: 6px; }
+.caldots i { flex: 1; height: 7px; border-radius: 4px; background: rgba(255,255,255,.14); }
+.caldots i.done { background: var(--accent); }
+.caldots i.cur { background: #60a5fa; }
+.calbody { display: grid; grid-template-columns: minmax(200px, 40%) 1fr; gap: 22px; align-items: center; }
+.bx-calpanel.multi .calbody { grid-template-columns: 1fr; }
+.calfigwrap { background: radial-gradient(circle at 50% 40%, rgba(96,165,250,.18), rgba(0,0,0,0) 70%); border-radius: 18px; display: grid; place-items: center; }
+.calfig { width: 100%; max-height: 46vh; }
+.bx-calpanel.multi .calfig { max-height: 30vh; }
+.calfig .limb { fill: none; stroke: #e2e8f0; stroke-width: 11; stroke-linecap: round; stroke-linejoin: round; }
+.calfig .leg { stroke: #94a3b8; }
+.calfig .foot { stroke: #94a3b8; stroke-width: 9; }
+.calfig .torso { fill: #3b82f6; }
+.calfig .headc { fill: #f1c7a3; stroke: #5a3a22; stroke-width: 7; }
+.calfig .glove { fill: #ef4444; }
+.calfig .glove.ph { fill: #c6f432; }
+.calfig .phone { fill: #0f172a; }
+.calfig .shadow { fill: rgba(0,0,0,.35); }
+.calfig .ghost { opacity: .18; }
+.calfig .arrow { fill: none; stroke: #fde047; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 9 7; animation: calDash 0.8s linear infinite; }
+.calfig .ahead { fill: #fde047; }
+.calfig .lbl { fill: #fde047; font: 800 13px system-ui, sans-serif; text-anchor: middle; }
+.calfig .anim.a1 { animation: calA 1.3s ease-in-out infinite; }
+.calfig .anim.a2 { animation: calB 1.3s ease-in-out infinite; }
+@keyframes calA { 0%, 45% { opacity: 1; } 55%, 90% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes calB { 0%, 45% { opacity: 0; } 55%, 90% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes calDash { to { stroke-dashoffset: -16; } }
+.calok { font-size: 120px; padding: 30px; }
+.caltext h3 { margin: 0 0 8px; font-size: clamp(30px, 4vw, 46px); font-weight: 900; color: var(--accent); }
+.calmain { margin: 0 0 8px; font-size: clamp(19px, 2.2vw, 24px); font-weight: 700; line-height: 1.35; }
+.caltip { margin: 0 0 14px; color: var(--muted); font-size: 17px; font-weight: 600; line-height: 1.4; }
+.calbar { height: 14px; border-radius: 7px; background: rgba(255,255,255,.12); overflow: hidden; }
+.calbar i { display: block; height: 100%; background: var(--accent); transition: width .2s; }
+.calstatus { margin-top: 8px; font-weight: 800; font-size: 18px; }
+.calerr { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: rgba(239,68,68,.18); color: #fecaca; font-weight: 800; font-size: 18px; }
+.calfigwrap small { color: var(--muted); font-weight: 700; font-size: 14px; text-align: center; padding: 0 8px 10px; }

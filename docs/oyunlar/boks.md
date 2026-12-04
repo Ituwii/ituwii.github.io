@@ -39,6 +39,16 @@ Her poz için telefonun kendi çerçevesindeki yerçekimi yönü kaydedilir. Her
 Doğrulama: pozlar gard'dan en az 8° farklı olmalı; yumruk imzaları birbirinden yeterince ayrık olmalı. Değilse o adım ipucuyla tekrarlanır.
 Kayıt: `localStorage['salla.boxcal']`, el (`R`/`L`) ile birlikte. El değişirse kalibrasyon yenilenir.
 
+### iPad'de resimli talimat (kullanıcı isteği, 2026-12-04)
+
+- Kullanıcı: "Kalibrasyon talimatları iPad ekranında çıksın ki sadece oraya bakarak bu kalibrasyonu yapabilelim."
+- Telefon her adımda `bxcalstep{step}` gönderir: adım değişince, sayaç ya da hata değişince, tutma çubuğu %10 ilerleyince.
+- iPad (`js/host/boxcal.js`) tam ekran panel açar. Lobide de maçta da görünür; iki telefon aynı anda kalibre ediyorsa yan yana.
+- Panelde: SVG figür, büyük başlık, talimat, ipucu, ilerleme çubuğu, hata mesajı.
+- Figür **arkadan görünüş**: oyuncu aynı tarafa yapar, ayna karışıklığı yok. Yeşil eldiven telefonun olduğu el.
+- Yumruk adımlarında figür hareketi canlandırır: iki kare dönüşümlü, kesikli ok.
+- Bitince 2.5 sn "✅ Hazır" gösterilir. Vazgeçilirse panel kapanır.
+
 ## Kontrol eşlemesi
 
 | Hareket | Oyunda |

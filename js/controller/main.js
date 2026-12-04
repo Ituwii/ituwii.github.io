@@ -673,7 +673,13 @@ const box = new BoxTracker({
     if (client && phase === 'game') client.send({ t: 'bxpose', pose: p });
   },
   onQuality() { sendBoxCal(); paintBoxCal(); },
-  onCalStep(st) { paintCalStep(st); },
+  onCalStep(st) {
+    paintCalStep(st);
+    // iPad'de resimli talimat: adım / sayaç / hata değişince ya da tutma çubuğu %10 ilerleyince gönder
+    const h = Math.round((st.hold || 0) * 10);
+    const key = `${st.idx}|${st.count}|${st.error || ''}|${h}`;
+    if (client && key !== lastCalKey) { lastCalKey = key; client.send({ t: 'bxcalstep', step: { idx: st.idx, n: st.n, id: st.id, kind: st.kind, title: st.title, text: st.text, count: st.count, need: st.need, hold: h / 10, error: st.error } }); }
+  },
   onCalDone() {
     $('#xCalErr').textContent = '';
     vibrate([40, 60, 40]);
@@ -689,6 +695,7 @@ const box = new BoxTracker({
 box.setSensitivity(sens);
 
 const boxSt = { phase: null, training: false };
+let lastCalKey = '';
 const calState = () => (box.calib ? 'running' : box.calibrated ? 'ok' : 'need');
 function sendBoxCal() { if (client && client.connected !== false) client.send({ t: 'bxcal', state: calState(), why: box.quality.why }); }
 
@@ -730,7 +737,7 @@ function paintBoxCal() {
   if (!box.calibrated) {
     $('#xCalTitle').textContent = 'Kalibrasyon gerekli';
     $('#xCalStep').textContent = '~25 sn';
-    $('#xCalText').innerHTML = 'Telefonu yumruğunda, maçtaki gibi sıkıca tut. Telefon seni adım adım yönlendirir: gard, alçak gard, sola / sağa eğilme, kol aşağı, sonra 3\'er düz, kroşe ve aparkat. Ekrana bakmana gerek yok: her adım bitince telefon titrer.';
+    $('#xCalText').innerHTML = 'Telefonu yumruğunda, maçtaki gibi sıkıca tut. Başlatınca <b>iPad ekranında resimli talimat</b> çıkar: sadece oraya bakıp figürü taklit et. Her adım bitince telefon titrer.';
     $('#xCalErr').textContent = '';
     $('#xCalBtn').textContent = 'Kalibrasyonu başlat';
   } else if (!box.quality.ok) {
@@ -771,6 +778,7 @@ function paintCalStep(st) {
 $('#xCalBtn').addEventListener('click', () => {
   if (phase === 'game' && boxSt.phase && !['break', 'intro', 'over'].includes(boxSt.phase)) return;
   lastStepIdx = -1;
+  lastCalKey = '';
   box.startCalibration();
   sendBoxCal();
 });

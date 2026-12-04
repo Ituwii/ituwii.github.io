@@ -6,6 +6,7 @@ import { TennisRenderer } from '../games/tennis/render.js';
 import { createBowling, wireBowling, bowlingMessage } from './bowling.js';
 import { createGolf, wireGolf, golfMessage, golfTurnFor } from './golf.js';
 import { createBoxing, wireBoxing, boxingMessage } from './boxing.js';
+import { renderCalPanel } from './boxcal.js';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -67,6 +68,7 @@ function startNetwork(code) {
         }
         renderLobby();
         renderChips();
+        refreshCalPanel();
       }
     },
     onError(e) {
@@ -177,13 +179,25 @@ function handleMsg(connId, msg) {
     }
     case 'bxcal': {
       if (!m) return;
+      const was = m.cal;
       m.cal = ['ok', 'need', 'running'].includes(msg.state) ? msg.state : 'need';
       m.calWhy = msg.why || null;
+      if (m.cal !== 'running') m.calStep = null;
+      if (was === 'running' && m.cal === 'ok') { m.calDoneAt = performance.now(); setTimeout(refreshCalPanel, 2600); }
+      refreshCalPanel();
       if (state.playing && state.sport === 'boxing') {
         if (state.boxCtx && state.boxCtx.onCal) state.boxCtx.onCal();
         const g = state.game, idx = boxerIndexOf(m.cid);
         if (g && !g.training && idx >= 0 && g.phase === 'break') g.holdForCalibration(idx, m.cal === 'running');
       } else renderLobby();
+      break;
+    }
+    case 'bxcalstep': {
+      if (!m || !msg.step) return;
+      const s = msg.step;
+      m.calStep = { idx: +s.idx || 0, n: +s.n || 8, id: String(s.id), kind: s.kind, title: String(s.title || ''), text: String(s.text || ''), count: +s.count || 0, need: +s.need || 0, hold: +s.hold || 0, error: s.error ? String(s.error) : null };
+      m.cal = 'running';
+      refreshCalPanel();
       break;
     }
     case 'bxhand': {
@@ -314,6 +328,16 @@ function boxGroups() {
     else { const ng = [m]; byName.set(k, ng); groups.push(ng); }
   }
   return groups;
+}
+
+/** Kalibrasyon yapan telefonların resimli talimatı (iPad ekranında) */
+function refreshCalPanel() {
+  const now = performance.now();
+  const items = [...state.members.values()]
+    .filter((m) => m.connected && ((m.cal === 'running' && m.calStep) || (m.calDoneAt && now - m.calDoneAt < 2500)))
+    .sort((a, b) => a.joinedAt - b.joinedAt)
+    .map((m) => ({ cid: m.cid, name: m.name, color: m.color, hand: m.hand, step: m.calStep, done: m.cal === 'ok' }));
+  renderCalPanel($('#bxCalPanel'), items);
 }
 
 function boxerIndexOf(cid) {
