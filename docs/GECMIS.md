@@ -83,6 +83,13 @@ Kronolojik. Kullanıcının sözleri tırnak içinde, özetle. Yeni oturumlar bu
 
 - **Geri bildirim (2026-12-04):** "Bir kişi kalibrasyon yapınca diğer telefon için de aynısı oluyor." İkinci telefon kalibrasyonsuz maça girmiş. Neden: 90 sn sonra kendiliğinden başlama. Çözüm: süresiz bekleme + "Beklemeden başla", kişiye özel kayıt, lobide kalibrasyon saati ve aynı-kayıt uyarısı.
 
+## 2026-12-04 — Masa tenisi
+
+- **Seçim:** Yol haritasından masa tenisi (önerilen).
+- **Kararlar:** 1v1 + CPU + antrenman + **2v2 çiftler**; maç uzunluğu lobide (6 / 11 sayı / 3 oyundan 2); kontrol "zamanlama + falso + raket açısı"; iki tarafta insan varsa bölünmüş ekran.
+- **Yapılan:** gerçek top fiziği (hava direnci, Magnus, masa / file / zemin), gerçek kurallar (servis önce kendi tarafa, let, 2 fark, servis dönüşü, çiftlerde sırayla vurma), raket yüzü açısı ölçümü ve etkisi, CPU, antrenman, bölünmüş ekran, yarı saydam kendi karakter.
+- Gerçek telefonda denenmedi.
+
 ## Dersler (tekrar etme)
 
 - Kullanıcı ayrıntıyı fark eder: çubuğun sıfırlanmaması, yanlış sopa, ters falso. Arayüz durumu **her zaman** sıfırlanmalı; zaman aşımı yedeği koy.

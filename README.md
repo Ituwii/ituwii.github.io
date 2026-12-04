@@ -1,13 +1,14 @@
-# Salla Spor 🎾🎳⛳
+# Salla Spor 🎾🎳⛳🥊🏓
 
 > **Geliştirme belgeleri:** Proje hafızası `CLAUDE.md`, ayrıntılar `docs/`. Yeni sohbet nasıl açılır ve hangi komut ne yapar: `docs/KULLANIM.md`. Oyun: https://ituwii.github.io
 
 Telefonunu rakete çeviren, tarayıcıda çalışan çok oyunculu spor oyunu. Oyun iPad, bilgisayar ya da TV ekranında açılır. Herkes kendi telefonuyla QR kodu okutup katılır. Telefonun jiroskop ve ivmeölçeri sallama hareketini algılar.
 
-Şu an üç oyun var:
+Şu an beş oyun var:
 - **Tenis:** 1v1 ve 2v2 (çiftler). Eksik oyuncuların yerine CPU girer.
 - **Bowling:** 1–4 kişi sırayla atar, isteğe bağlı CPU rakip. Gerçekçi pist ve lobut fiziği, bilek çevirerek falso.
 - **Boks:** 1v1 (iki oyuncu bölünmüş ekran ya da CPU'ya karşı) ve pad antrenmanı. Oyuncu 1 ya da 2 telefonla (iki el) oynar. İlk maçtan önce 25 sn'lik kalibrasyon.
+- **Masa tenisi:** 1v1, 2v2 (çiftler, sırayla vurma), CPU ve antrenman. 6 / 11 sayı ya da 3 oyundan 2. Zamanlama yönü, sallama yönü falsoyu (topspin / kesme), raket yüzünün açısı topun yüksekliğini belirler.
 - **Golf:** 1–4 kişi, 6 farklı saha × 9 delik = 54 delik, ayrıca her seferinde yeni üretilen "Karışık" saha. Wii'deki gibi TUT'a basılı tutup gerçek golf sallaması.
 
 Kod her oyun `js/games/<oyun>/` altında olacak şekilde modülerdir.
@@ -112,6 +113,8 @@ js/games/golf/        golf: saha üretimi, top fiziği, kurallar, CPU, 3D saha
 js/host/golf.js       golf için iPad tarafı (HUD, skor kartı, sesler)
 js/games/boxing/      boks: kurallar, savunma, CPU, pad antrenmanı, 3D ring
 js/host/boxing.js     boks için iPad tarafı (HUD, sesler, mesajlar)
+js/games/pingpong/    masa tenisi: top fiziği (falso, file), kurallar, CPU, 3D salon
+js/host/pingpong.js   masa tenisi için iPad tarafı (skor, sesler, mesajlar)
 js/core/audio.js      prosedürel sesler
 tests/                motor testleri (node --test)
 ```

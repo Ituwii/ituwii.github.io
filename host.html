@@ -34,6 +34,7 @@
           <button class="chip" data-v="bowling">🎳 Bowling</button>
           <button class="chip" data-v="golf">⛳ Golf</button>
           <button class="chip" data-v="boxing">🥊 Boks</button>
+          <button class="chip" data-v="pingpong">🏓 Masa tenisi</button>
         </div>
       </div>
 
@@ -137,6 +138,38 @@
             <button data-v="hard">Zor</button>
           </div>
         </div>
+        <div class="opt-row" data-sport="pingpong">
+          <label>Mod</label>
+          <div class="seg" id="ppmodeSeg">
+            <button data-v="1v1" class="on">1 vs 1</button>
+            <button data-v="2v2">2 vs 2 (Çiftler)</button>
+            <button data-v="training">🎯 Antrenman</button>
+          </div>
+        </div>
+        <div class="opt-row" data-sport="pingpong">
+          <label>Maç uzunluğu</label>
+          <div class="seg" id="ppformatSeg">
+            <button data-v="p6">6 sayı (kısa)</button>
+            <button data-v="p11" class="on">11 sayı</button>
+            <button data-v="bo3">3 oyundan 2</button>
+          </div>
+        </div>
+        <div class="opt-row" data-sport="pingpong">
+          <label>Raket açısı</label>
+          <div class="seg" id="ppfaceSeg">
+            <button data-v="easy">Kolay (±25°)</button>
+            <button data-v="normal" class="on">Orta (±15°)</button>
+            <button data-v="hard">Gerçekçi (±8°)</button>
+          </div>
+        </div>
+        <div class="opt-row" data-sport="pingpong">
+          <label>CPU seviyesi</label>
+          <div class="seg" id="ppcpuSeg">
+            <button data-v="easy">Kolay</button>
+            <button data-v="normal" class="on">Orta</button>
+            <button data-v="hard">Zor</button>
+          </div>
+        </div>
         <div class="opt-row" data-sport="tennis">
           <label>CPU seviyesi</label>
           <div class="seg" id="diffSeg">
@@ -182,9 +215,18 @@
         <div><b>⭐ Nakavt</b>Canı biten yere düşer; sayım bitmeden yumruk atarak kalk. 3. düşüş TKO. Başarılı savunmadan hemen sonraki yumruk KARŞI sayılır (×1.5).</div>
       </div>
 
+      <div class="card howto" data-sport="pingpong">
+        <div><b>📱 Raketi tut</b>Telefonu küçük bir raket gibi alt ucundan kavra: ekran raketin yüzü. Karakterin topa kendisi gider.</div>
+        <div><b>⏱️ Zamanlama</b>Top kendi tarafına sekip karakterine gelince bir kez salla. Erken vurursan çapraza, geç vurursan paralele gider. Her topa tek hakkın var.</div>
+        <div><b>🌀 Falso</b>Aşağıdan yukarı sallarsan topspin (hızlı, sekince kaçar), yukarıdan aşağı sallarsan kesme (yavaş, alçak). Hızlı sallamak topu hızlandırır.</div>
+        <div><b>📐 Raket açısı</b>Raket yüzü fazla açıksa (yukarı bakıyorsa) top uzun gider, fazla kapalıysa fileye takılır. Topspin gelen topa yüzü biraz kapat, kesme gelen topa biraz aç. Telefon her vuruştan sonra açını gösterir.</div>
+        <div><b>🏓 Servis</b>Bir kez salla: top havaya atılır. Top düşerken tekrar salla. Top önce kendi tarafına, sonra rakibe seker. 11 sayıda 2 fark gerekir; servis her 2 sayıda değişir.</div>
+      </div>
+
       <div class="start-row">
         <button class="btn primary big" id="startBtn">▶ Maçı başlat</button>
         <button class="btn" id="fsBtn">⛶ Tam ekran</button>
+        <span class="hint" data-sport="pingpong">Oyuncuya dokunarak takımını değiştirebilirsin. Boş yerleri CPU doldurur.</span>
         <span class="hint" data-sport="tennis">Oyuncuya dokunarak takımını değiştirebilirsin. Boş yerleri CPU doldurur.</span>
       </div>
     </div>

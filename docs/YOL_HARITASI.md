@@ -4,7 +4,7 @@
 
 | Oyun | Uygunluk | Neden | İş yükü |
 |---|---|---|---|
-| 🏓 Masa tenisi | ⭐⭐⭐⭐⭐ | Tenis motorunun çoğu yeniden kullanılır. Raket açısı jiroskopla iyi okunur (kuaterniyon yönelimi artık var). | Küçük |
+| ~~🏓 Masa tenisi~~ | ✅ | 2026-12-04'te yapıldı (1v1, 2v2, CPU, antrenman, raket açısı). | — |
 | ⚾ Beyzbol | ⭐⭐⭐⭐ | Vuruş tenisteki zamanlamanın aynısı. Atıcı hız ve falso seçer. | Orta |
 | ⚔️ Kılıç düellosu | ⭐⭐⭐⭐ | Telefonun açısı kılıcın açısı; bloklamak için açıyı tut. 1v1. | Orta–büyük |
 | 🏹 Okçuluk | ⭐⭐⭐ | Göreli jiroskop nişanı ve "ortala". Basılı tut + geri çek = yayı ger. | Orta |
@@ -51,5 +51,6 @@
 ## Kullanıcı kararı bekleyenler
 
 - Golf canlı çubuğu gerçek hızı göstersin mi?
-- Sıradaki oyun hangisi?
+- Sıradaki oyun hangisi? (öneri: beyzbol)
+- Masa tenisi: raket açısı gerçek telefonda doğru mu, tolerans uygun mu?
 - Boks: telefonla poz algılama yeterli mi, yoksa iPad kamerası mı? (gerçek cihaz denemesinden sonra)

@@ -7,6 +7,7 @@ import { createBowling, wireBowling, bowlingMessage } from './bowling.js';
 import { createGolf, wireGolf, golfMessage, golfTurnFor } from './golf.js';
 import { createBoxing, wireBoxing, boxingMessage } from './boxing.js';
 import { renderCalPanel } from './boxcal.js';
+import { createPingPong, wirePingPong, pingpongMessage } from './pingpong.js';
 import { BUILD, watchVersion, showUpdateBanner } from '../core/version.js';
 
 const $ = (s) => document.querySelector(s);
@@ -30,6 +31,10 @@ const state = {
   bxmode: 'match',
   bxrounds: '3',
   bxcpu: 'normal',
+  ppmode: '1v1',
+  ppformat: 'p11',
+  ppcpu: 'normal',
+  ppface: 'normal',
   // cid -> {cid, connId, name, color, hand, team, rtt, connected, joinedAt}
   members: new Map(),
   connToCid: new Map(),
@@ -211,6 +216,13 @@ function handleMsg(connId, msg) {
       if (!state.playing) renderLobby();
       break;
     }
+    case 'ttswing': {
+      if (!m || !state.game || state.sport !== 'pingpong' || !state.playing) return;
+      const p = state.game.players.find((q) => q.cid === m.cid);
+      if (!p) return;
+      pingpongMessage(state.game, p.idx, msg, Math.min(0.3, (m.rtt || 30) / 2000));
+      break;
+    }
     case 'swing': {
       if (!m || !state.game || state.sport !== 'tennis') return;
       const p = state.game.players.find((q) => q.cid === m.cid);
@@ -276,11 +288,15 @@ seg('#gcpuSeg', 'gcpu');
 seg('#bxmodeSeg', 'bxmode');
 seg('#bxroundsSeg', 'bxrounds');
 seg('#bxcpuSeg', 'bxcpu');
+seg('#ppmodeSeg', 'ppmode');
+seg('#ppformatSeg', 'ppformat');
+seg('#ppcpuSeg', 'ppcpu');
+seg('#ppfaceSeg', 'ppface');
 
 function applySport() {
   document.querySelectorAll('[data-sport]').forEach((el) => el.classList.toggle('hidden', el.dataset.sport !== state.sport));
   document.querySelectorAll('#sportSeg button').forEach((b) => b.classList.toggle('on', b.dataset.v === state.sport));
-  $('#startBtn').textContent = state.sport === 'tennis' ? '▶ Maçı başlat' : '▶ Oyunu başlat';
+  $('#startBtn').textContent = state.sport === 'tennis' || state.sport === 'pingpong' ? '▶ Maçı başlat' : '▶ Oyunu başlat';
   try { sessionStorage.setItem('salla.sport', state.sport); } catch (e) { /* yok say */ }
 }
 $('#sportSeg').addEventListener('click', (e) => {
@@ -292,10 +308,12 @@ $('#sportSeg').addEventListener('click', (e) => {
   renderLobby();
   for (const m of state.members.values()) send(m, { t: 'phase', phase: 'lobby', sport: state.sport });
 });
-try { const sp = sessionStorage.getItem('salla.sport'); if (sp === 'bowling' || sp === 'tennis' || sp === 'golf' || sp === 'boxing') state.sport = sp; } catch (e) { /* yok say */ }
+try { const sp = sessionStorage.getItem('salla.sport'); if (sp === 'bowling' || sp === 'tennis' || sp === 'golf' || sp === 'boxing' || sp === 'pingpong') state.sport = sp; } catch (e) { /* yok say */ }
 applySport();
 
-function perTeam() { return state.mode === '2v2' || state.mode === 'training' ? 2 : 1; }
+/** Raket sporlarında (tenis, masa tenisi) geçerli mod */
+function rmode() { return state.sport === 'pingpong' ? state.ppmode : state.mode; }
+function perTeam() { return rmode() === '2v2' || rmode() === 'training' ? 2 : 1; }
 
 /** Lobi kadrosunu (takım başına sığan insanlar + yedekler) hesaplar */
 function roster() {
@@ -309,7 +327,7 @@ function roster() {
     const n = state.bxmode === 'training' ? 1 : 2;
     return { teams: [gs.slice(0, n).flat(), []], bench: gs.slice(n).flat(), groups: gs.slice(0, n) };
   }
-  if (state.mode === 'training') {
+  if (rmode() === 'training') {
     // Antrenmanda herkes aynı tarafta, karşıda top makinesi
     return { teams: [ms.slice(0, 2), []], bench: ms.slice(2) };
   }
@@ -396,7 +414,7 @@ function renderLobby(soft = false) {
       $('#team' + t).innerHTML = `<div style="display:flex;flex-direction:column;gap:10px">${html.join('')}</div>`;
       continue;
     }
-    if (state.mode === 'training') {
+    if (rmode() === 'training') {
       if (t === 0) for (let i = 0; i < Math.max(1, teams[0].length); i++) html.push(slotHtml(teams[0][i], i, 0));
       else html.push(`<div class="slot cpu"><div class="av" style="background:#334155">🎯</div><div class="nm">Top Makinesi<small>Sana sürekli top atar · zamanlamanı ms olarak gösterir</small></div></div>`);
       $('#team' + t).innerHTML = `<div style="display:flex;flex-direction:column;gap:10px">${html.join('')}</div>`;
@@ -406,7 +424,7 @@ function renderLobby(soft = false) {
     $('#team' + t).innerHTML = `<div style="display:flex;flex-direction:column;gap:10px">${html.join('')}</div>`;
   }
   $('#benchWrap').innerHTML = bench.length
-    ? `Yedekte bekleyenler: ${bench.map((m) => esc(m.name)).join(', ')}${state.sport !== 'tennis' ? ' — en fazla 4 kişi oynar.' : ' — 2v2 moduna geçerek oyuna alabilirsin.'}`
+    ? `Yedekte bekleyenler: ${bench.map((m) => esc(m.name)).join(', ')}${state.sport !== 'tennis' && state.sport !== 'pingpong' ? ' — en fazla 4 kişi oynar.' : ' — 2v2 moduna geçerek oyuna alabilirsin.'}`
     : '';
   if (!soft) broadcastLobby();
 }
@@ -431,13 +449,13 @@ function renderBoxLobby(bench, soft) {
 function broadcastLobby() {
   const { teams } = roster();
   for (const m of state.members.values()) {
-    send(m, { t: 'lobby', sport: state.sport, mode: state.mode, team: m.team, players: teams.flat().map((x) => ({ name: x.name, color: x.color, team: x.team })) });
+    send(m, { t: 'lobby', sport: state.sport, mode: rmode(), team: m.team, players: teams.flat().map((x) => ({ name: x.name, color: x.color, team: x.team })) });
   }
 }
 
 document.addEventListener('click', (e) => {
   const s = e.target.closest('.slot.human');
-  if (!s || state.playing || state.sport !== 'tennis') return;
+  if (!s || state.playing || (state.sport !== 'tennis' && state.sport !== 'pingpong')) return;
   const m = state.members.get(s.dataset.cid);
   if (!m) return;
   m.team = 1 - m.team;
@@ -578,11 +596,64 @@ function startBoxing() {
   if (training) sfx.whistle();
 }
 
+/** Tenis ve masa tenisi için oyuncu listesi (boş yerlere CPU, antrenmanda top makinesi) */
+function racketPlayers() {
+  const { teams } = roster();
+  const n = perTeam();
+  const used = new Set(teams.flat().map((m) => m.color));
+  const cpuColors = COLORS.filter((c) => !used.has(c.hex));
+  let ci = 0;
+  const players = [];
+  const training = rmode() === 'training';
+  if (training) {
+    const hs = teams[0].length ? teams[0] : [null];
+    hs.forEach((m, i) => players.push(m
+      ? { name: m.name, color: m.color, hand: m.hand, human: true, cid: m.cid, team: 0, slot: i }
+      : { name: 'Robo Ece', color: COLORS[0].hex, hand: 'R', human: false, cid: null, team: 0, slot: 0 }));
+    players.push({ name: 'Top Makinesi', color: '#64748b', hand: 'R', human: false, cid: null, team: 1, slot: 0 });
+    return { players, training };
+  }
+  for (const t of [0, 1]) {
+    for (let i = 0; i < n; i++) {
+      const m = teams[t][i];
+      if (m) players.push({ name: m.name, color: m.color, hand: m.hand, human: true, cid: m.cid, team: t, slot: i });
+      else players.push({ name: CPU_NAMES[t * 2 + i], color: (cpuColors[ci++] || COLORS[0]).hex, hand: 'R', human: false, cid: null, team: t, slot: i });
+    }
+  }
+  return { players, training };
+}
+
+function startPingPong() {
+  const { players, training } = racketPlayers();
+  if (state.renderer) state.renderer.dispose();
+  const cv = prepCanvas();
+  $('#bowlHud').classList.add('hidden');
+  $('#golfHud').classList.add('hidden');
+  $('#scoreboard').classList.remove('hidden');
+  const mode = training ? '1v1' : state.ppmode;
+  const { game, renderer } = createPingPong(cv, { mode, players, format: state.ppformat, difficulty: state.ppcpu, face: state.ppface, training });
+  state.game = game;
+  state.renderer = renderer;
+  state.playing = true;
+  const alive = () => state.playing && state.game === game;
+  wirePingPong(game, renderer, {
+    send, memberOf, showCall, showPrompt, alive, format: state.ppformat,
+    rematch: () => startMatch(),
+    backToLobby: () => backToLobby(),
+  });
+  keepAwake();
+  for (const m of state.members.values()) {
+    send(m, { t: 'phase', phase: game.players.some((p) => p.cid === m.cid) ? 'game' : 'spectate', sport: 'pingpong' });
+  }
+  renderChips();
+}
+
 function startMatch() {
   unlockAudio();
   if (state.sport === 'bowling') return startBowling();
   if (state.sport === 'golf') return startGolf();
   if (state.sport === 'boxing') return startBoxing();
+  if (state.sport === 'pingpong') return startPingPong();
   $('#bowlHud').classList.add('hidden');
   $('#golfHud').classList.add('hidden');
   $('#boxHud').classList.add('hidden');
@@ -656,6 +727,7 @@ function setPlayerHuman(m, on) {
     if (!on && g.current === p && g.phase === 'aim' && !g.cpuJob && !g.cpuPending) g.planCpu();
     return;
   }
+  if (state.sport === 'pingpong') { p.speed = on ? 3.6 : 2.6 + g.skill * 1.2; return; }
   p.speed = on ? 7.2 : 5.2 + g.skill * 2.2;
 }
 
@@ -765,7 +837,7 @@ function sendGameStateTo(m) {
     if (g.phase === 'aim' || g.phase === 'windup') send(m, { t: 'bturn', you: c === p, name: c.name, frame: c.card.frame + 1, frames: g.frames, roll: c.card.rollIndex, fresh: c.card.freshRack(), standing: g.standing, pos: p.pos, ang: p.ang });
     return;
   }
-  if (g.phase === 'serve_ready' || g.phase === 'toss') send(m, { t: 'serve', you: g.server === p, server: g.server.name });
+  if (g.phase === 'serve_ready' || g.phase === 'toss') send(m, { t: 'serve', you: g.server === p, server: g.server.name, sport: state.sport });
 }
 
 /* ================================================================ HUD */
@@ -927,7 +999,8 @@ window.addEventListener('keydown', (e) => {
   else if (/^Digit[1-4]$/.test(e.code)) idx = +e.code.slice(5) - 1;
   if (idx >= 0 && g.players[idx]) {
     e.preventDefault();
-    g.swing(idx, { power: e.shiftKey ? 0.95 : 0.65, spin: e.altKey ? 'slice' : 'top', lob: e.ctrlKey }, 0);
+    if (state.sport === 'pingpong') g.swing(idx, { power: e.shiftKey ? 0.95 : 0.6, spin: e.altKey ? 'back' : 'top', face: null }, 0);
+    else g.swing(idx, { power: e.shiftKey ? 0.95 : 0.65, spin: e.altKey ? 'slice' : 'top', lob: e.ctrlKey }, 0);
   }
 });
 

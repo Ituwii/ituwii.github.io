@@ -1,6 +1,6 @@
 # 🏓 Masa tenisi
 
-> Durum: ilk sürüm yapım aşamasında (2026-12-04). Gerçek telefonla henüz denenmedi.
+> Durum: ilk sürüm yayında (2026-12-04). Gerçek telefonla henüz denenmedi.
 > Spor kimliği kodda `pingpong`. Dosyalar: `js/games/pingpong/`, `js/host/pingpong.js`, `js/controller/pingpong.js`.
 
 ## Kullanıcı kararları (2026-12-04)
@@ -54,6 +54,10 @@
 
 - Tenis motorundan uyarlandı: zamanlama penceresi, tek hak (`plan.burned`), gecikmeli vuruşu geri sarma (`retroHit`), CPU.
 - Sayı kaybı: top kendi yarı sahana sekti (servis dışında), masaya hiç değmedi, fileden döndü, iki kez seken topu vuramadın.
+
+## Görünüm
+
+Temel görünüm `docs/GRAFIK.md` → Masa tenisi. Kendi karakterin kendi görüntünde yarı saydam (masayı kapatmasın).
 
 ## Açık sorular / sonraki adımlar
 

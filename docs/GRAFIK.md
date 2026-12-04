@@ -88,6 +88,13 @@ Bu belge **Grafik / Animasyon / Tasarım** hattının temelidir.
 - **Kamera:** kendi boksörün yere düşünce ya da maç bitince 0.9 sn'de yandan dönen sinematik kameraya geçer (`f.cine`); bu sırada kendi gövden görünür. Odak: yerdeki boksör ya da kazanan. Rakip düşerse birinci şahısta bakış yere iner.
 - Yaklaşık 200 çizim çağrısı (yüz parçaları ~+30, çoğu gizli). Gerçek iPad'de fps henüz ölçülmedi.
 
+**Masa tenisi** (`js/games/pingpong/render.js`, 2026-12-04, temel görünüm):
+- Kapalı salon: parke, kırmızı oyun alanı, mavi panolar, mavi masa (beyaz çizgiler), file ve direkler, spot ışık.
+- Karakterler tenis modelinden, ölçek 1.3; tenis raketi gizlenip küçük masa tenisi raketi (kırmızı/siyah yüz) takılır.
+- Kamera: insan olan takımın arkasından, omuz üstü (y = masa + 2.25 m). İki tarafta insan varsa bölünmüş ekran (`views`). Kendi takımının karakterleri kendi görüntüsünde yarı saydam (0.38) ve isim etiketi gizli: masa ve top kapanmasın. İnsan yoksa yandan kamera.
+- Top 32 mm görünür (gerçek 20 mm yarıçap), turuncu parıltı, masaya ya da zemine düşen gölge, iz.
+- Grafik fikirleri: seyirci, top hızına göre kamera sarsıntısı, falso izi rengi, karakterin masa tenisine özgü kısa vuruş animasyonu (şu an tenis vuruşu kullanılıyor).
+
 ## HUD ve arayüz (`css/style.css`, `host.html`, `play.html`)
 
 - **Renkler:**

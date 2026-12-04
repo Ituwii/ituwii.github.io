@@ -3,7 +3,7 @@
 ## Birim ve simülasyon testleri
 
 ```bash
-npm test        # node --test tests/*.test.mjs  (şu an 73 test, ~1-2 dk)
+npm test        # node --test tests/*.test.mjs  (şu an 99 test, ~1-2 dk)
 node --test --test-name-pattern="putter" tests/golfswing.test.mjs   # tek test
 ```
 
@@ -15,6 +15,8 @@ node --test --test-name-pattern="putter" tests/golfswing.test.mjs   # tek test
 | `tests/golf.test.mjs` | 54 deliğin geçerliliği, sopa mesafeleri, falso yönü, putt mesafesi ve delik, CPU'lu 3 delik oyun |
 | `tests/boxing.test.mjs` | savunma tablosu, iki telefonun birleşmesi, gecikme telafisi (geç gelen poz), açık kalma ve karşı yumruk, nakavt / KO / TKO, raunt arası ve kalibrasyon beklemesi, CPU zorluğu, pad antrenmanı |
 | `tests/boxswing.test.mjs` | sentetik boks hareketleri (rastgele tutuş, sağ/sol el, karışık jiroskop eksenleri, çapraz duruş): kalibrasyon, poz algılama, yumruk türü, gövde yumruğu, geri çekme sayılmaz, titreme sayılmaz, güç, ileri yönün tazelenmesi, raunt başı gard kontrolü, kalite uyarısı |
+| `tests/pingpong.test.mjs` | masa tenisi skoru (11/6 sayı, 2 fark, servis dönüşü, çiftler sırası), fizik (topspin kısa düşer, solveShot / solveServe hedefe iner, file, zemin), CPU maçları, çiftlerde sırayla vurma, doğru açı içeride / çok açık dışarı / çok kapalı file, rastgele sallayan kaybeder, 180 ms geri sarma, servis hatası, let, antrenman. Rastgelelik tohumlu (`seeded`). |
+| `tests/pingpongswing.test.mjs` | sentetik raket vuruşu: yüz açısı (−30°..+35°, ±6°), topspin / kesme / düz, backhand ve arka yüzle vuruş, tutuş dönüklüğü, oyuncu yönü, güç, küçük kıpırdama, karışık jiroskop eksenleri |
 | `tests/golfswing.test.mjs` | sentetik golf sallaması (yüz, yol, güç), TUT mantığı, putter, kıpırdama ve titreme, çubuk sıfırlanması |
 
 **İlkeler:**

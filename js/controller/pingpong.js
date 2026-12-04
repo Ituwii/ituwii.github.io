@@ -132,4 +132,9 @@ export class PaddleSwing {
       peak: Math.round(this.peak), vy: +vy.toFixed(2), slope: +slope.toFixed(2), edge: +(Math.abs(along) / (norm(v) || 1)).toFixed(2),
     });
   }
+
+  // Sensörsüz test için
+  fake(power = 0.7, spin = 'top', face = 0) {
+    this.cb.onSwing && this.cb.onSwing({ power, spin, face, side: 'screen', peak: 0, fake: true });
+  }
 }

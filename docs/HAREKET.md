@@ -148,6 +148,17 @@ Telefon yumrukta tutulur, ekrana bakılmaz. Bu yüzden `MotionCal`'ın ivme işa
   - (uymayan + eğilme + kol aşağı) > %60 ise: boksta çoğunlukla gardda durulur; tutuş değişmiş olabilir
 - **Testler:** `tests/boxswing.test.mjs`. Sentetik yumruk: uzanma 0.17–0.22 sn, düz 0.45 m, kroşe yay + 72° dönüş, aparkat yukarı + 63° dönüş.
 
+## Masa tenisi: `js/controller/pingpong.js` → `PaddleSwing`
+
+- **Tutuş:** telefon küçük bir raket gibi alt ucundan tutulur, ekran (ya da arka yüz) raketin yüzüdür.
+- **Yönelim:** boks ile aynı (jiroskop integrali + yerçekimi düzeltmesi, `learnSigma: false`).
+- **Vuruş:** |ω| eşiği (`420 − 260·hassasiyet` °/s) aşılınca başlar; |ω| tepenin %72'sinin altına inince ya da 0.26 sn'de biter. Bekleme 0.35 sn. Güç: tepe |ω| / 1400 °/s (tenis formülü).
+- **Falso:** vuruş boyunca dünya çerçevesindeki hız (ivme integrali, 0.08 sn ön örnekle). Tepe anındaki hızın dikey/yatay oranı > 0.35 ve dikey hız > 0.35 m/s → topspin; tersi → kesme; değilse düz.
+- **Raket yüzü açısı:** tepe anında cihaz z ekseninin (ekran normali) dünyadaki yönü. Hareket yönüne bakan yüz vuran yüzdür (ekran / arka). Açı = asin(vuran yüz normali · yukarı): + açık, − kapalı. Sentetik testte ±6° doğrulukta.
+- **Oyundaki etkisi** (`docs/oyunlar/masatenisi.md`): ideal açı `−18°·gelen falso − 12°·kendi falson`. Lobideki toleransın (±25 / ±15 / ±8°) dışındaki her derece kalkış açısını 0.55° değiştirir.
+- **Zamanlama (iPad):** erken pencere 0.24 sn, geç 0.17 sn, `TIMING_SCALE` 0.12 sn; tek hak; en fazla 0.3 sn gecikme geri sarılır. Servis: ilk sallama atar, ideal vuruş atıştan 0.45 sn sonra (top düşerken).
+- **Gerçek telefonda doğrulanmadı:** açının işareti (açık/kapalı ters mi), falso eşiği, sallama eşiği.
+
 ## Gerçek cihaz verisi (en önemli eksik)
 
 Tüm algoritmalar sentetik verilerle test edildi. Gerçek telefon kaydıyla hiç ayarlanmadı.

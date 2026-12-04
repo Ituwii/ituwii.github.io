@@ -2,6 +2,7 @@ import { createClient } from '../net/transport.js';
 import { SwingDetector, requestMotionPermission } from './swing.js';
 import { BowlSwing } from './bowl.js';
 import { GolfSwing } from './golfswing.js';
+import { PaddleSwing } from './pingpong.js';
 import { BoxTracker, POSE_NAMES, TYPE_NAMES, CALIBRATION_STEPS } from './boxing.js';
 import { unlockAudio, sfx } from '../core/audio.js';
 import { BUILD, watchVersion, showUpdateBanner } from '../core/version.js';
@@ -112,10 +113,20 @@ const detector = new SwingDetector({
     if (!$('#settings').classList.contains('hidden')) $('#meter').style.width = (v * 100).toFixed(0) + '%';
   },
 });
+const SPIN_TR = { top: 'Topspin', back: 'Kesme', flat: 'Düz', smash: 'Smaç' };
+const angTxt = (x) => `${Math.abs(x)}° ${x >= 0 ? 'açık' : 'kapalı'}`;
+const paddle = new PaddleSwing({
+  onSwing(s) {
+    if (!client || sport !== 'pingpong') return;
+    client.send({ t: 'ttswing', power: s.power, spin: s.spin, face: s.fake ? null : s.face });
+    $('#lastSwing').textContent = `${SPIN_TR[s.spin]} · %${Math.round(s.power * 100)}${s.fake ? '' : ` · raket ${angTxt(s.face)}`}`;
+  },
+});
 const sens = store.get('sens', 0.5);
 $('#sens').value = sens;
 detector.setSensitivity(sens);
-$('#sens').addEventListener('input', (e) => { detector.setSensitivity(+e.target.value); bowl.setSensitivity(+e.target.value); golf.setSensitivity(+e.target.value); box.setSensitivity(+e.target.value); store.set('sens', +e.target.value); });
+paddle.setSensitivity(sens);
+$('#sens').addEventListener('input', (e) => { detector.setSensitivity(+e.target.value); paddle.setSensitivity(+e.target.value); bowl.setSensitivity(+e.target.value); golf.setSensitivity(+e.target.value); box.setSensitivity(+e.target.value); store.set('sens', +e.target.value); });
 
 function start(code, granted) {
   $('#joinView')?.classList.add('hidden');
@@ -123,7 +134,7 @@ function start(code, granted) {
   $('#meName').textContent = me.name;
   paintMe();
   setPad('Bağlanıyor…', `Oda ${code}`);
-  if (granted) { detector.enable(); bowl.enable(); golf.enable(); box.enable(); }
+  if (granted) { detector.enable(); paddle.enable(); bowl.enable(); golf.enable(); box.enable(); }
   else $('#lastSwing').textContent = 'Hareket izni yok — sayfayı yenileyip izin ver';
 
   setTimeout(() => {
@@ -202,10 +213,11 @@ function onMsg(msg) {
     case 'phase':
       phase = msg.phase;
       if (msg.sport) sport = msg.sport;
-      setSportView(sport === 'boxing' && (phase === 'lobby' || phase === 'game') ? 'boxing' : phase === 'game' && sport !== 'tennis' ? sport : null);
+      setSportView(sport === 'boxing' && (phase === 'lobby' || phase === 'game') ? 'boxing' : phase === 'game' && sport !== 'tennis' && sport !== 'pingpong' ? sport : null);
+      $('#lobBtn').classList.toggle('hidden', sport === 'pingpong');
       if (sport === 'boxing') onBoxPhase(msg);
       if (phase === 'game' && sport === 'golf') { $('#gBig').textContent = 'Golf başlıyor ⛳'; $('#gSub').textContent = 'Saha hazırlanıyor…'; setGolfEnabled(false); }
-      if (phase === 'lobby') setPad('Lobidesin ✅', sport === 'bowling' ? 'Herkes katılınca oyunu başlat. Telefonu top gibi kavra.' : sport === 'golf' ? 'Herkes katılınca oyunu başlat. Telefonu golf sopası gibi iki elinle tut.' : 'Herkes katılınca iPad\'den ya da buradan maçı başlat. Telefonu raket sapı gibi tut.');
+      if (phase === 'lobby') setPad('Lobidesin ✅', sport === 'bowling' ? 'Herkes katılınca oyunu başlat. Telefonu top gibi kavra.' : sport === 'golf' ? 'Herkes katılınca oyunu başlat. Telefonu golf sopası gibi iki elinle tut.' : sport === 'pingpong' ? 'Herkes katılınca maçı başlat. Telefonu küçük bir raket gibi alt ucundan tut: ekran raketin yüzü.' : 'Herkes katılınca iPad\'den ya da buradan maçı başlat. Telefonu raket sapı gibi tut.');
       else if (phase === 'game') setPad('Maç başlıyor!', 'Hazır ol…');
       else if (phase === 'spectate') setPad('İzleyicisin', 'Bu maçta yer yok, sonraki maçı bekle.');
       showButtons();
@@ -231,7 +243,7 @@ function onMsg(msg) {
     case 'serve':
       clearCue();
       if (msg.you) {
-        setPad(msg.second ? '2. servis!' : 'Servis sende!', 'Bir kez salla: top havaya atılır. Top tepedeyken tekrar salla!', 'serve');
+        setPad(msg.second ? '2. servis!' : 'Servis sende!', msg.sport === 'pingpong' ? 'Bir kez salla: top havaya atılır. Top düşerken tekrar salla!' : 'Bir kez salla: top havaya atılır. Top tepedeyken tekrar salla!', 'serve');
         vibrate(40);
       } else {
         setPad('Hazır ol', `Servisi ${msg.server} atıyor`);
@@ -253,7 +265,11 @@ function onMsg(msg) {
         vibrate(msg.kmh > 140 ? 60 : 35);
         sfx.hit(0.7);
         clearCue();
-        setPad(msg.q > 0.8 ? 'Mükemmel!' : msg.q > 0.5 ? 'Güzel vuruş' : 'Vurdun', msg.kmh ? `${msg.kmh} km/s` : '');
+        setPad(msg.q > 0.8 ? 'Mükemmel!' : msg.q > 0.5 ? 'Güzel vuruş' : 'Vurdun', msg.kmh ? `${msg.kmh} km/s${msg.spin ? ' · ' + (SPIN_TR[msg.spin] || '') : ''}` : '');
+        if (msg.face) {
+          const f = msg.face;
+          $('#padSub').textContent += ` · Raket ${angTxt(f.face)} (ideal ${angTxt(f.ideal)})${f.verdict === 'open' ? ' ↑ çok açık: top uzun gider' : f.verdict === 'closed' ? ' ↓ çok kapalı: fileye gider' : ' ✓'}`;
+        }
       } else {
         flash('miss');
         const t = { early: 'Erken!', late: 'Geç!', miss: 'Iska!' }[msg.r] || 'Iska!';
@@ -457,7 +473,7 @@ function clearCue() {
 $('#startBtn').addEventListener('click', () => client && client.send({ t: 'start' }));
 $('#rematchBtn').addEventListener('click', () => { phase = 'game'; showButtons(); client && client.send({ t: 'rematch' }); });
 $('#settingsBtn').addEventListener('click', () => $('#settings').classList.toggle('hidden'));
-$('#testSwing').addEventListener('click', () => { if (sport === 'boxing') box.fake(['jab', 'hook', 'upper'][(Math.random() * 3) | 0], 0.8); else if (sport === 'golf') { if (gTurn) golf.fake(0.8, 0, 0); } else if (sport === 'bowling') { if (myTurn) bowl.fake(0.65, 0.45, 0); } else detector.fake(0.7, 'top'); });
+$('#testSwing').addEventListener('click', () => { if (sport === 'boxing') box.fake(['jab', 'hook', 'upper'][(Math.random() * 3) | 0], 0.8); else if (sport === 'golf') { if (gTurn) golf.fake(0.8, 0, 0); } else if (sport === 'bowling') { if (myTurn) bowl.fake(0.65, 0.45, 0); } else if (sport === 'pingpong') paddle.fake(0.7, 'top'); else detector.fake(0.7, 'top'); });
 $('#leaveBtn').addEventListener('click', () => { client && client.close(); location.href = 'play.html'; });
 
 const lobBtn = $('#lobBtn');

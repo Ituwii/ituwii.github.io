@@ -11,9 +11,12 @@ https://ituwii.github.io. Ana depo `ituwii/ituwii.github.io`, dal `main`. Eski a
 - 🎳 Bowling: 1–4 kişi, CPU, 3 / 5 / 10 frame.
 - ⛳ Golf: 1–4 kişi, CPU, 54 delik + Karışık, 3 hassasiyet seviyesi.
 - 🥊 Boks (2026-12-04): 1v1 / CPU / pad antrenmanı, 1 ya da 2 telefon, kalibrasyon. `docs/oyunlar/boks.md`.
-- Testler: 73/73 geçiyor.
+- 🏓 Masa tenisi (2026-12-04): 1v1, 2v2, CPU, antrenman; 6 / 11 sayı / 3 oyundan 2; raket açısı toleransı lobide. `docs/oyunlar/masatenisi.md`.
+- Testler: 99/99 geçiyor.
 
 ## Gerçek cihazda doğrulanmayanlar (kullanıcıdan geri bildirim bekleniyor)
+
+- **Masa tenisinin tamamı (2026-12-04)** (sentetik veri + Playwright). Özellikle: raket açısının işareti (açık/kapalı ters çıkıyor mu), topspin/kesme algılaması, zamanlama penceresi ve top hızı, servis zamanlaması (top düşerken), bölünmüş ekranda yarı saydam kendi karakterin rahatsız edip etmediği, iPad fps.
 
 - **Boks kişiye özel kalibrasyon (2026-12-04):** Eski kayıtlar isimsiz anahtardaydı; herkes bir kez yeniden kalibre edecek. İki telefonla dene: lobide her birinin kendi saati görünmeli, kalibrasyonsuz olan için maç beklemeli.
 
@@ -26,7 +29,7 @@ https://ituwii.github.io. Ana depo `ituwii/ituwii.github.io`, dal `main`. Eski a
 
 ## Yarım iş
 
-- **🏓 Masa tenisi (2026-12-04, dal `claude/masa-tenisi`):** tasarım `docs/oyunlar/masatenisi.md`. Bitti: `js/games/pingpong/{constants,ball,scoring,game}.js`, `js/controller/pingpong.js`, testler `tests/pingpong*.test.mjs` (26 test geçiyor). Sırada: `render.js` (bölünmüş ekran), `js/host/pingpong.js`, host/play HTML bağlama, Playwright, belgeler, yayın.
+Yok.
 
 ## 🎨 Son grafik işi: boks düşme, yüz, zil (2026-12-04, yayında)
 
@@ -46,4 +49,5 @@ https://ituwii.github.io. Ana depo `ituwii/ituwii.github.io`, dal `main`. Eski a
 2. Kullanıcının golf putter ve TUT geri bildirimini al, gerekirse ayarla (algoritma hattı).
 3. **Sensör kaydı** (boks için de çok faydalı) (kullanıcı onayladı; tasarım `docs/YOL_HARITASI.md` madde 1). Bundan sonraki bütün hassasiyet işlerini hızlandırır. Başlatma: `/algoritma sensör kaydı`.
 4. Grafik hattında ilk iş için kullanıcıya hangi oyunun görüntüsünden başlamak istediğini sor.
-5. Yeni oyun: kullanıcı seçecek (öneri: masa tenisi).
+5. **Masa tenisini telefonla dene** (`/algoritma masa tenisi ...` / `/grafik masa tenisi ...`). Görünüm temel: masa tenisine özgü vuruş animasyonu, seyirci yok.
+6. Yeni oyun: kullanıcı seçecek (öneri: beyzbol).
