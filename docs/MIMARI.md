@@ -34,7 +34,7 @@ js/games/tennis/        constants, ball (top fiziği + predict), scoring, game (
 js/games/bowling/       constants, lane (pist fiziği), deck (lobut çarpışması, cannon-es), scoring, game, render
 js/games/boxing/        constants, game (BoxingGame: raunt, savunma, nakavt, CPU), training (PadTraining), render
 js/games/pingpong/      constants (masa, FORMATS, FACE_LEVELS, idealFace), ball (fizik + solveShot/solveServe), scoring (PPScore), game (PingPongGame), render (kamera, canlı raket + kol, animasyon, iz), venue (Boğaz kıyısı stadı)
-js/games/racing/        track (pist eğrisi, izdüşüm), racingline (ideal rota + hedef hız), car (bisiklet modeli fizik), maps (MAPS), game (RaceGame: tur, sıra, kutu, şerit, CPU), carmodel (araba), city (Gece Şehir mekânı), render (bölünmüş ekran, kamera, rota çizgisi)
+js/games/racing/        track (pist eğrisi, izdüşüm), racingline (ideal rota + hedef hız), car (bisiklet modeli fizik), maps (MAPS), game (RaceGame: tur, sıra, kutu, şerit, CPU), carmodel (araba), city (Gece Şehir mekânı), render (bölünmüş ekran, kamera, rota çizgisi), camclear (yayın kamerasının bina görüş kontrolü)
 js/games/golf/          rng, constants (sopalar, zeminler, temalar), course (saha üretimi), physics (top uçuşu/yuvarlanma), game, render
 
 tests/*.test.mjs        node --test birim ve simülasyon testleri

@@ -41,7 +41,7 @@ Kurallar:
 
 ## 4. Kalite çıtası ("bitti" demeden önce)
 
-1. `npm test` → hepsi geçmeli (şu an 147 test). Yeni davranış için **test ekle**. Hata düzeltirken önce hatayı yakalayan testi yaz, eski kodda başarısız olduğunu gör.
+1. `npm test` → hepsi geçmeli (şu an 149 test). Yeni davranış için **test ekle**. Hata düzeltirken önce hatayı yakalayan testi yaz, eski kodda başarısız olduğunu gör.
 2. Görsel ya da arayüz değişikliğinde Playwright ile ekran görüntüsü al ve **bak**. Ayrıntı `docs/TEST.md`.
 3. Konsol hatası olmamalı. Sayfa hatalarını Playwright ile topla.
 4. Belgeleri güncelle (bkz. §6).

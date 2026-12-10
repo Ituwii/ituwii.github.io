@@ -15,7 +15,8 @@ https://ituwii.github.io. Ana depo `ituwii/ituwii.github.io`, dal `main`. Eski a
 - 🏓 Masa tenisi 2. tur (2026-12-04): tutuşa göre konumlanma, ters tarafta ıska, telefonla nişan, canlı raket, 15 sn kalibrasyon, Boğaz kıyısı stadı, videodaki gibi kamera.
 - 🏎️ Yarış (2026-12-10): 1–4 kişi (iPad bölünür) + CPU = 6 araba, telefon direksiyonu, GAZ/FREN/NİTRO, nitro kutuları, hız şeritleri, Forza tarzı ideal rota çizgisi, 1/3/5 tur, CPU Kolay/Orta/Zor. Harita: 🌃 Gece Şehir. `docs/oyunlar/yaris.md`.
 - Yarış direksiyonu 2. sürüm (2026-12-10): telefon yatık/düz tutulsa da döner; iPhone dik yön kilidinde kumanda kendini yan çevirir. Yarışta tutuş kilitli: sert direksiyon (90°+) uyarı çıkarmaz, merkezi bozmaz.
-- Testler: 147/147 geçiyor. (Bu oturumda tam `npm test` 12 koşuda bir kez 1 test kaldı, hangisi olduğu yakalanamadı; yarış testleri 6 ayrı koşuda hep geçti. Bkz. Bilinen sorun.)
+- Yarış fren düzeltmesi (2026-12-10): virajda tam frende savrulma yok (ABS + ESC gibi, ≤ ~5°). 3 kişide yayın kamerası binaya girince başka açıya / yükseğe kaçıyor.
+- Testler: 149/149 geçiyor. (Bu oturumda tam `npm test` 12 koşuda bir kez 1 test kaldı, hangisi olduğu yakalanamadı; yarış testleri 6 ayrı koşuda hep geçti. Bkz. Bilinen sorun.)
 
 ## Gerçek cihazda doğrulanmayanlar (kullanıcıdan geri bildirim bekleniyor)
 

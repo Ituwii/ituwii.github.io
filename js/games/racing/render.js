@@ -8,6 +8,7 @@ import * as THREE from '../../vendor/three.module.min.js';
 import { createCar } from './carmodel.js';
 import { NightCity, softTexture } from './city.js';
 import { angDiff } from './track.js';
+import { pickTvSpot, boxesNear, clearView } from './camclear.js';
 
 export const THEMES = { night: NightCity };
 
@@ -296,7 +297,7 @@ export class RaceRenderer {
     const g = this.game;
     const cam = this.cams[k], st = this.camState[k];
     const vi = this.viewers[k];
-    if (vi == null) return this.tvCam(cam, aspect, dt);
+    if (vi == null) return this.tvCam(cam, aspect, dt, st);
     const c = g.cars[vi], car = c.car;
     const v = Math.max(0, car.vx);
     // geri sayımda arabanın önünden arkasına süzülen giriş
@@ -321,12 +322,47 @@ export class RaceRenderer {
     cam.updateProjectionMatrix();
   }
 
-  /** 3 oyunculu ekranda boş bölme: lideri yüksekten izleyen yayın kamerası */
-  tvCam(cam, aspect) {
+  /**
+   * 3 oyunculu ekranda boş bölme: lideri yüksekten izleyen yayın kamerası (liderin 30 m arkası + yana 18 m, 32 m).
+   * Araya bina girerse (kullanıcı: "binanın içinden geçerken arabaları göremiyoruz", 2026-12-10) aynı uzaklıkta
+   * başka bir açıya ya da daha yükseğe yumuşakça kaçar; asıl açı 1 sn açık kalınca geri döner (camclear.js).
+   */
+  tvCam(cam, aspect, dt, st) {
     const g = this.game;
-    const c = g.cars[g.order[0]].car;
-    cam.position.set(c.x - Math.cos(c.h) * 30 + 18, 32, c.z - Math.sin(c.h) * 30 + 18);
-    cam.lookAt(c.x, 0, c.z);
+    const lead = g.order[0];
+    const c = g.cars[lead].car;
+    const boxes = this.world.boxes || [];
+    if (!st.tv) st.tv = { lead, x: c.x, z: c.z, offX: 0, offZ: 0, base: null, dA: 0, y: 32, tdA: 0, ty: 32, t: 0, baseT: 0, blocked: 0, frames: 0 };
+    const tv = st.tv;
+    // lider değişince kamera sıçramaz: eski noktadan yeni lidere ~1 sn'de kayar
+    if (tv.lead !== lead) { tv.offX = tv.x - c.x; tv.offZ = tv.z - c.z; tv.lead = lead; }
+    const k = Math.exp(-dt * 4);
+    tv.offX *= k; tv.offZ *= k;
+    tv.x = c.x + tv.offX; tv.z = c.z + tv.offZ;
+    const ox = -Math.cos(c.h) * 30 + 18, oz = -Math.sin(c.h) * 30 + 18;
+    const want = Math.atan2(oz, ox), r = Math.hypot(ox, oz);
+    if (tv.base == null) tv.base = want;
+    tv.base += angDiff(tv.base, want) * Math.min(1, dt * 2.5);
+    const target = [tv.x, 1, tv.z];
+    tv.t -= dt;
+    if (tv.t <= 0 && boxes.length) {
+      tv.t = 0.2;
+      const near = boxesNear(boxes, tv.x, tv.z, r + 60);
+      const ahead = [tv.x + (c.vx * Math.cos(c.h) - c.vy * Math.sin(c.h)) * 0.8, 1, tv.z + (c.vx * Math.sin(c.h) + c.vy * Math.cos(c.h)) * 0.8];
+      const pick = pickTvSpot(target, tv.base, r, { dA: tv.tdA, y: tv.ty }, near, tv.baseT > 1, ahead);
+      tv.baseT = pick.baseOpen ? tv.baseT + 0.2 : 0;
+      tv.tdA = pick.dA; tv.ty = pick.y;
+      tv.near = near;
+    }
+    const m = Math.min(1, dt * 1.8);
+    tv.dA += angDiff(tv.dA, tv.tdA) * m;
+    tv.y += (tv.ty - tv.y) * m;
+    const a = tv.base + tv.dA;
+    cam.position.set(tv.x + Math.cos(a) * r, tv.y, tv.z + Math.sin(a) * r);
+    cam.lookAt(tv.x, 0, tv.z);
+    // ölçüm (Playwright): görüşün kapalı olduğu kare oranı
+    tv.frames++;
+    if (tv.near && !clearView(target, [cam.position.x, cam.position.y, cam.position.z], tv.near, 0)) tv.blocked++;
     cam.fov = 50; cam.aspect = aspect; cam.updateProjectionMatrix();
   }
 

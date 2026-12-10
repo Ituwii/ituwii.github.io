@@ -205,3 +205,17 @@ test('yarış: telefondan komut gelmezse araba gazı bırakır', () => {
   run(g, 4, () => false); // komut yok
   assert.ok(g.cars[0].car.vx < v1, 'yavaşladı');
 });
+
+test('yayın kamerası: bina görüşü kesiyorsa başka açıya kaçar', async () => {
+  const { segHitsBox, pickTvSpot } = await import('../js/games/racing/camclear.js');
+  const box = { x: 20, z: 0, w: 10, d: 10, h: 50, rot: 0.3 };
+  assert.ok(segHitsBox([0, 1, 0], [40, 32, 0], box), 'binanın içinden');
+  assert.ok(!segHitsBox([0, 1, 0], [40, 200, 0], box, 0), 'üstünden geçer');
+  assert.ok(!segHitsBox([0, 1, 0], [0, 32, 40], box), 'yanından');
+  // asıl açı (+x yönü) kapalı → başka açı ya da yükseklik, seçilen konum açık
+  const pick = pickTvSpot([0, 1, 0], 0, 40, { dA: 0, y: 32 }, [box]);
+  assert.ok(!pick.baseOpen && (pick.dA !== 0 || pick.y > 32));
+  const p = [Math.cos(pick.dA) * 40, pick.y, Math.sin(pick.dA) * 40];
+  assert.ok(!segHitsBox([0, 1, 0], p, box), 'seçilen yer açık');
+  assert.equal(pickTvSpot([0, 1, 0], Math.PI, 40, { dA: 0, y: 32 }, [box]).dA, 0, 'açıksa asıl açı');
+});

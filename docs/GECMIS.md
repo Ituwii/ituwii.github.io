@@ -125,6 +125,12 @@ Kronolojik. Kullanıcının sözleri tırnak içinde, özetle. Yeni oturumlar bu
 - **Sebep:** ≈55°'den sert çevirmek telefonu dik tutmaya benziyordu: "Telefonu yan çevir" uyarısı çıkıyor, kumanda dönüyor, geri gelince merkez kayıyordu.
 - **Yapılan:** yarış süresince tutuş kilitlenir, sert direksiyon tam kilit olarak kalır, uyarı ve otomatik ortalama yok. Testlerde ve Playwright'ta geçti; gerçek telefonda denenmedi.
 
+## 2026-12-10 — Yarış: fren ve 3 kişilik yayın kamerası
+
+- **Geri bildirim:** "Frene basıldığında hemen kayıyor gibi." Ölçüm: 150 km/s'te biraz direksiyonla tam frende 38–49° savrulma. Kullanıcı: **"Gerçek hayatta nasıl olursa öyle olsun."** → ABS + ESC'li modern araba: fren 0.15 sn'de dolar, EBD, frende güçlü denge yardımı. Artık en fazla ~5° kayma, fren mesafesi aynı.
+- **Geri bildirim:** 3 kişide sağ alttaki kamera binaların içinden geçiyor. Kullanıcı: **"Kamera çok güzel, sadece binaların içinden geçerken arabaları göremiyoruz, onu düzeltsin."** → aynı açı; araya bina girince başka açıya / yükseğe kaçıyor.
+- Testlerde ve Playwright'ta geçti, gerçek cihazda denenmedi.
+
 ## Dersler (tekrar etme)
 
 - Telefon hareketini tek bir tutuş varsayımıyla ölçme: kullanıcı telefonu dik, yatık ya da düz tutabilir. Ölçüyü tutuştan bağımsız seç ve testte birkaç tutuşu dene. iPhone'da ekran yönü kilidi açık olabilir: yatay arayüzü kendin döndür.

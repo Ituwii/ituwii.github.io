@@ -22,6 +22,7 @@ Telefonu direksiyon gibi tutup sağa/sola çevirerek oynanan araba yarışı. As
 - `js/games/racing/car.js` — `stepCar`: bisiklet modeli; `CAR` sabitleri.
 - `js/games/racing/maps.js` — `MAPS`. Yeni harita = yeni girdi + render teması.
 - `js/games/racing/game.js` — `RaceGame`: geri sayım, tur, sıra, duvar, çarpışma, kutu, şerit, CPU.
+- `js/games/racing/camclear.js` — yayın kamerası (3 kişide 4. bölme) için kutu–ışın görüş kontrolü ve açık konum seçimi (`pickTvSpot`); saf, node testli.
 - `js/controller/steer.js` — `SteerWheel`: telefon direksiyonu.
 
 ## Yön kuralı
@@ -34,10 +35,13 @@ Yatay düzlem x–z. heading h: ileri f = (cos h, sin h), sağ = (−sin h, cos 
 |---|---|---|
 | Kütle | 1300 kg | |
 | Güç / çekiş | 130 kW, 7200 N | 0-100 ≈ 5-6 sn, son hız ≈ 225 km/s |
-| Fren | 13 000 N, %30'u arkada | 100→0 ≈ 40-50 m |
+| Fren | 13 000 N, %30'u arkada | 100→0 ≈ 39 m |
+| Fren basıncı | 0.15 sn'de dolar, 0.08 sn'de boşalır (`BRAKE_RISE/FALL`) | düğme dijital, fren hidrolik gibi |
+| EBD + frende ESC | arka fren ≤ arka tutunmanın %30'u; frende kayma eşiği 0.04 rad, sönüm ×8 | 2026-12-10: "frene basınca hemen kayıyor" → "gerçek hayattaki gibi" |
 | Tutunma μ | 1.15 | |
 | Viraj sertliği | ön 85k, arka 125k N/rad | hafif önden kayma (güvenli) |
 | Direksiyon | 0.55 rad / (1 + (v/24)²), en az 0.07 | hıza bağlı kilit (yardım) |
+| Virajda tam fren (150 km/s) | kayma: direksiyon 0.15 → 2.9° (önce 37.7°), 0.35 → 3.8° (önce 49.2°), 0.6 → 5.2° | araba yine döner; test `virajda tam fren savrulmaz` |
 | Denge yardımı | ASSIST 0.5 | dönüş hızı μg/v'yi aşarsa ve gövde kayması > 0.12 rad ise sönümler |
 | Nitro | güç ×1.45 + 3200 N, dolu çubuk 3.2 sn | |
 | Şerit | +4200 N, 1.4 sn | |
@@ -58,7 +62,7 @@ Yatay düzlem x–z. heading h: ileri f = (cos h, sin h), sağ = (−sin h, cos 
 - Tempo: Kolay 0.84, Orta 0.91, Zor 0.975 (±%1.5 kişisel). Hafif lastik bant: önde 120 m'den fazla açılırsa %6 yavaş, 150 m geride kalırsa %3 hızlı.
 - Önünde yavaş araba varsa 3.6 m yana kayar (sollama). Küçük rastgele hatalar (Kolay'da daha çok).
 - Sıkışırsa geri vitesle kurtulur ve 3 sn diğer arabaların içinden geçebilir.
-- Ölçüm (Gece Şehir): ideal tur 58.6 sn; Zor ≈ 60 sn, Orta ≈ 63 sn, Kolay ≈ 68 sn.
+- Ölçüm (Gece Şehir): ideal tur 58.6 sn; Zor ≈ 60 sn, Orta ≈ 63 sn, Kolay ≈ 68 sn. Fren düzeltmesinden sonra (2026-12-10): Zor 59.5, Orta 62.5, Kolay 67.5 sn.
 
 ## Telefon direksiyonu (`SteerWheel`)
 
