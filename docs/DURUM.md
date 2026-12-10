@@ -14,11 +14,12 @@ https://ituwii.github.io. Ana depo `ituwii/ituwii.github.io`, dal `main`. Eski a
 - 🏓 Masa tenisi (2026-12-04): 1v1, 2v2, CPU, antrenman; 6 / 11 sayı / 3 oyundan 2; raket açısı toleransı lobide. `docs/oyunlar/masatenisi.md`.
 - 🏓 Masa tenisi 2. tur (2026-12-04): tutuşa göre konumlanma, ters tarafta ıska, telefonla nişan, canlı raket, 15 sn kalibrasyon, Boğaz kıyısı stadı, videodaki gibi kamera.
 - 🏎️ Yarış (2026-12-10): 1–4 kişi (iPad bölünür) + CPU = 6 araba, telefon direksiyonu, GAZ/FREN/NİTRO, nitro kutuları, hız şeritleri, Forza tarzı ideal rota çizgisi, 1/3/5 tur, CPU Kolay/Orta/Zor. Harita: 🌃 Gece Şehir. `docs/oyunlar/yaris.md`.
-- Testler: 131/131 geçiyor. (Bu oturumda tam `npm test` 12 koşuda bir kez 1 test kaldı, hangisi olduğu yakalanamadı; yarış testleri 6 ayrı koşuda hep geçti. Bkz. Bilinen sorun.)
+- Yarış direksiyonu 2. sürüm (2026-12-10): telefon yatık/düz tutulsa da döner; iPhone dik yön kilidinde kumanda kendini yan çevirir.
+- Testler: 144/144 geçiyor. (Bu oturumda tam `npm test` 12 koşuda bir kez 1 test kaldı, hangisi olduğu yakalanamadı; yarış testleri 6 ayrı koşuda hep geçti. Bkz. Bilinen sorun.)
 
 ## Gerçek cihazda doğrulanmayanlar (kullanıcıdan geri bildirim bekleniyor)
 
-- **Yarışın tamamı (2026-12-10)** (sentetik veri + Playwright). Özellikle: direksiyon yönü (saat yönü = sağ), 40° tam kilidin rahatlığı, iPhone'da jiroskop ekseni (kendiliğinden öğrenilir), GAZ/FREN/NİTRO'ya aynı anda basma (iPhone dokunma), iPad fps (4'e bölünmüş ekranda), motor sesi, araba fiziğinin hissi (fazla mı kayıyor / az mı dönüyor), CPU zorluğu.
+- **Yarışın tamamı (2026-12-10)** (sentetik veri + Playwright). Özellikle: **2. sürüm direksiyon artık dönüyor mu** (1. sürümde iPhone'da "hiç dönmüyor"), dik yön kilidinde kumandanın doğru yana dönmesi (FREN solda, GAZ sağda), direksiyon yönü (saat yönü = sağ), 40° tam kilidin rahatlığı, iPhone'da jiroskop ekseni (kendiliğinden öğrenilir), GAZ/FREN/NİTRO'ya aynı anda basma (iPhone dokunma), iPad fps (4'e bölünmüş ekranda), motor sesi, araba fiziğinin hissi (fazla mı kayıyor / az mı dönüyor), CPU zorluğu.
 
 - **Masa tenisinin tamamı (2026-12-04)** (sentetik veri + Playwright). 2. turda eklenenler: kalibrasyon akışı, canlı tutuş (forehand/backhand) eşiği, ekrandaki raketin telefonu doğru izleyip izlemediği (ters/ayna?), nişanın hassasiyeti (25° = köşe), tutuş değiştirince karakterin yer değiştirmesi, saniyede 20 `ttpose` mesajının sunucu (MQTT) bağlantısında gecikmesi. Ayrıca: raket açısının işareti (açık/kapalı ters çıkıyor mu), topspin/kesme algılaması, zamanlama penceresi ve top hızı, servis zamanlaması (top düşerken), bölünmüş ekranda yarı saydam kendi karakterin rahatsız edip etmediği, iPad fps.
 

@@ -112,7 +112,16 @@ Kronolojik. Kullanıcının sözleri tırnak içinde, özetle. Yeni oturumlar bu
   - İlk harita: **Gece Şehir**.
 - **Yapılan:** `docs/oyunlar/yaris.md`. Gerçek telefonda denenmedi.
 
+## 2026-12-10 — Yarış: direksiyon ve dik yön kilidi
+
+- **Geri bildirim (iPhone):** "Direksiyonda bir problem var, sağa sola çevirirken." Belirti sorusuna cevap: **"Hiç dönmüyor."** Ayrıca: "iPhone'da ekranı yana yatırıp kilitleyemiyorsun, dik kilitliyor."
+- **Karar:** Kumanda telefonun tutuluşuna göre **kendisi yana dönsün** (kullanıcı önerileni seçti), FREN solda GAZ sağda.
+- **Neden:** 1. sürüm ekran düzlemindeki dönüşü ölçüyordu; telefon yatık tutulunca (Asphalt gibi) değeri donduruyordu.
+- **Yapılan:** direksiyon = uzun kenarın eğimi (dik/yatık/düz tutuşta çalışır), dik kilitli ekranda kumanda CSS ile ±90° döner. Testlerde ve Playwright'ta (dikey sayfa + sentetik sensör) geçti; gerçek telefonda denenmedi.
+
 ## Dersler (tekrar etme)
+
+- Telefon hareketini tek bir tutuş varsayımıyla ölçme: kullanıcı telefonu dik, yatık ya da düz tutabilir. Ölçüyü tutuştan bağımsız seç ve testte birkaç tutuşu dene. iPhone'da ekran yönü kilidi açık olabilir: yatay arayüzü kendin döndür.
 
 - Kullanıcı ayrıntıyı fark eder: çubuğun sıfırlanmaması, yanlış sopa, ters falso. Arayüz durumu **her zaman** sıfırlanmalı; zaman aşımı yedeği koy.
 - "Canlı gösterge X'i gösterip sonuç Y'den hesaplanıyorsa" kullanıcının kafası karışır. Gösterge ile sonuç aynı şeyi ölçmeli.

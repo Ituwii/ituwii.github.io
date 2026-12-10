@@ -945,6 +945,8 @@ function onBoxMsg(msg) {
 
 const wheel = new SteerWheel();
 wheel.setSensitivity(sens);
+// iOS ivmeölçeri yerçekimini ters işaretle verir (ekran yukarıyken z < 0); kumanda döndürme yönü için ilk tahmin
+wheel.conv = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ? -1 : 1;
 $('#sens').addEventListener('input', (e) => wheel.setSensitivity(+e.target.value));
 let wheelLast = 0;
 window.addEventListener('devicemotion', (e) => {
@@ -996,9 +998,25 @@ setInterval(() => {
   sendRace();
   const d = Math.max(-60, Math.min(60, wheel.deg));
   $('#rpWheel').style.transform = `rotate(${d.toFixed(1)}deg)`;
-  $('#rpDeg').textContent = wheel.samples ? `${Math.round(wheel.value * 100)}%${wheel.flat ? ' · telefonu dik tut' : ''}` : 'sensör yok';
-  $('#rpRotate').classList.toggle('show', wheel.samples > 10 && !wheel.landscape && !wheel.flat && window.innerHeight > window.innerWidth);
+  $('#rpDeg').textContent = wheel.samples ? `${Math.round(wheel.value * 100)}%` : 'sensör yok';
+  layoutRacePad();
 }, 33);
+// Ekran dik kilitliyse (iPhone yön kilidi) sayfa dikey kalır: telefon yan tutulduğunda kumandayı
+// kendimiz 90° döndürürüz, FREN solda GAZ sağda olur. Dokunmalar CSS dönüşüyle doğru düğmeye gider.
+let padRot = 0;
+function layoutRacePad() {
+  const pad = $('#racePad');
+  const portrait = window.innerHeight > window.innerWidth;
+  const heldUpright = wheel.uprightT > wheel.o.UPRIGHT_T;
+  const rot = portrait && wheel.samples > 10 && !heldUpright && wheel.side ? wheel.uiRot : 0;
+  if (rot !== padRot) {
+    padRot = rot;
+    pad.classList.toggle('turned', rot !== 0);
+    pad.style.setProperty('--rot', `${rot}deg`);
+  }
+  if (rot) { pad.style.width = `${window.innerHeight}px`; pad.style.height = `${window.innerWidth}px`; } else { pad.style.width = ''; pad.style.height = ''; }
+  $('#rpRotate').classList.toggle('show', wheel.samples > 10 && heldUpright);
+}
 function onRacePhase() {
   rc.started = false;
   $('#rpBig').textContent = 'Telefonu yan çevir, düz tut';

@@ -492,6 +492,11 @@ body.racing { overflow: hidden; }
   .rp-brake { grid-row: 2; min-height: 140px; }
   .rp-gas { grid-row: 2; min-height: 140px; }
 }
+/* dik kilitli ekranda telefon yan tutulunca kumanda kendini döndürür (js: layoutRacePad) */
+.race-pad.turned { inset: auto; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(var(--rot, 90deg));
+  grid-template-columns: 30% 1fr 30%; grid-template-rows: none; padding: 12px max(12px, env(safe-area-inset-top)); }
+.race-pad.turned .rp-mid, .race-pad.turned .rp-brake, .race-pad.turned .rp-gas { grid-column: auto; grid-row: auto; min-height: 0; }
+.race-pad.turned .rp-wheel { width: min(38vw, 34vh); }
 #game.racing .pchips { display: none; }
 .race-hud.quad .rc-br b { font-size: clamp(26px, 3.4vw, 52px); }
 .race-hud.quad .rc-pos { font-size: clamp(24px, 3.4vw, 48px); }

@@ -168,19 +168,17 @@ Telefon yumrukta tutulur, ekrana bakılmaz. Bu yüzden `MotionCal`'ın ivme işa
   - Sentetik testte: düz vuruş nişanı |aim| ≤ 0.2, 18° sağa/sola ≥ 0.45; tutuş değişimi doğru; üç farklı tutuş/yön.
 - **Gerçek telefonda doğrulanmadı:** açının işareti (açık/kapalı ters mi), falso eşiği, sallama eşiği, nişanın hassasiyeti (25° = köşe fazla mı az mı), canlı tutuş eşiği, yatay kaymanın maç boyunca etkisi.
 
-## Yarış: `js/controller/steer.js` → `SteerWheel` (2026-12-10)
+## Yarış: `js/controller/steer.js` → `SteerWheel` (2026-12-10, 2. sürüm aynı gün)
 
-- Telefon yatay, iki elle direksiyon gibi; ekran kullanıcıya bakar. Direksiyon = ekran düzlemindeki dönüş.
-- Açı yerçekiminden: θ = atan2(gx, gy) (`accelerationIncludingGravity`). Kaymaz. Jiroskobun ekran normali hızı (`rotationRate.alpha`) ile tamamlayıcı filtre (τ 0.12 sn) gecikmeyi azaltır.
-- Jiroskop işareti kullanım sırasında öğrenilir: 25°/s'den hızlı dönüşlerde ivme açısı değişimiyle aynı işaretli mi (12 örnekte oy). Ters ise çevrilir, tutarsızsa (yanlış eksen) jiroskop kullanılmaz.
-- Değer **merkeze göre**: geri sayım başında (3) ve "Ortala" düğmesiyle merkez alınır. Bu sayede yatay-sol/sağ tutuş ve iOS'un ters ivme işareti (sabit 180°) sorun olmaz.
-- Ekrana bakana göre saat yönü = sağ (+). Ölü bölge 3°, tam kilit 40° (hassasiyet kaydırıcısı: 0 → 55°, 1 → 25°), eğri üssü 1.25 (10° ≈ %12, 20° ≈ %42).
-- Merkezden 75°'den uzakta 0.4 sn kalırsa (ör. lobide dikey tutup sonra yan çevirmek) kendiliğinden yeniden ortalanır.
-- Telefon yere paralelse (|gz|/|g| > 0.8) açı belirsiz: son değer korunur, telefonda "telefonu dik tut" yazar.
-- Telefon dikeyse "Telefonu yan çevir" uyarısı (ekran yönü kilidi denenir).
+- Telefon yatay, iki elle direksiyon gibi. Ekran dik, yatık ya da neredeyse düz olabilir.
+- Açı = uzun kenarın eğimi: `e = asin(gy/|g|) × sign(gx)` (`accelerationIncludingGravity`, τ 0.04 sn yumuşatma). Ekranı ileri-geri yatırmak açıyı değiştirmez (testte 20°→85° arası değer < 0.01). `sign(gx)` çarpımı iOS'un ters ivme işaretini ve hangi yana tutulduğunu birlikte çözer. Jiroskop kullanılmıyor.
+- 1. sürüm (atan2(gx, gy), ekran düzlemindeki dönüş + jiroskop) telefon yatık tutulunca (|gz|/|g| > 0.8) değeri donduruyordu → kullanıcı iPhone'da "hiç dönmüyor" dedi.
+- Değer **merkeze göre**: geri sayım başında (3) ve "Ortala" düğmesiyle. Dik tutuştan (0.6 sn) yana geçince, ters yana çevirince ya da 75°'den uzakta 0.4 sn kalınca kendiliğinden yeniden ortalanır.
+- Saat yönü (kullanıcıya göre, sağ uç aşağı) = sağ (+). Ölü bölge 3°, tam kilit 40° (hassasiyet: 0 → 55°, 1 → 25°), eğri üssü 1.25 (10° ≈ %12, 20° ≈ %42).
+- Ekran yönü kilitliyse kumanda kendini döndürür: `uiRot` = sign(gz)·sign(gx) > 0 ? 90 : −90 (gz işareti platform kuralını verir; ilk tahmin iOS −1, Android +1).
 - Gönderim: `rcin` değişince, en az 10 Hz, en çok 30 Hz. iPad 1.5 sn komut alamazsa gazı bırakır.
-- Testler: `tests/racesteer.test.mjs` (iki tutuş × iki işaret, ölü bölge, kilit, ters jiroskop, yanlış eksen, gürültü, düz tutuş).
-- **Gerçek telefonda doğrulanmadı:** yön (saat yönü = sağ mı), 40° kilidin rahatlığı, iOS `rotationRate.alpha`'nın gerçekten ekran normali olup olmadığı (öğrenme bunu çözmeli), gecikme.
+- Testler: `tests/racesteer.test.mjs` (2 yan × iOS/Android × 4 yatıklık, ölü bölge, kilit, gecikme, yatırma bağımsızlığı, gürültü, yeniden ortalama, kumanda dönüşü).
+- **Gerçek telefonda doğrulanmadı:** yön, 40° kilidin rahatlığı, kumandanın doğru yöne dönmesi.
 
 ## Gerçek cihaz verisi (en önemli eksik)
 

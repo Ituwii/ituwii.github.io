@@ -62,11 +62,11 @@ Yatay düzlem x–z. heading h: ileri f = (cos h, sin h), sağ = (−sin h, cos 
 
 ## Telefon direksiyonu (`SteerWheel`)
 
-- Açı yerçekiminden: θ = atan2(gx, gy). Jiroskopun z hızıyla tamamlayıcı filtre (τ 0.12 sn). Jiroskop işareti kullanım sırasında ivmeyle karşılaştırılıp öğrenilir; uyumsuzsa kullanılmaz.
-- Değer "Ortala" anına göredir → yatay-sol/sağ tutuş ve iOS/Android işaret farkı sorun olmaz.
-- Ekrana bakana göre saat yönü = sağ. Ölü bölge 3°, tam kilit 40° (hassasiyet 0 → 55°, 1 → 25°), üs 1.25.
-- 75°'den uzakta 0.4 sn kalırsa (dikeyden yataya geçiş) kendiliğinden yeniden ortalanır.
-- Telefon yere paralelse (|gz|/|g| > 0.8) son değer korunur.
+- **2. sürüm (2026-12-10, kullanıcı: iPhone'da "hiç dönmüyor"):** açı = telefonun **uzun kenarının eğimi** `e = asin(gy/|g|) × sign(gx)`. Telefon dik, geriye yatık ya da neredeyse düz (Asphalt gibi) tutulsa da çalışır; ekranı ileri-geri yatırmak direksiyonu oynatmaz. 1. sürüm ekran düzlemindeki dönüşü (atan2(gx, gy)) ölçüyor, telefon yatık tutulunca değeri donduruyordu; jiroskop da kaldırıldı (ivme yumuşatma τ 0.04 sn, gecikme ≈ 40 ms).
+- `gy × sign(gx)` iOS/Android ivme işareti farkından etkilenmez. Sağ uç aşağı = sağa (+).
+- Değer "Ortala" anına göredir (geri sayım 3'te ve düğmeyle). Dik tutuştan (|gy|/|g| > 0.8, 0.6 sn) yana geçince ya da ters yana çevirince kendiliğinden yeniden ortalanır; 75°'den uzakta 0.4 sn kalırsa da.
+- Ölü bölge 3°, tam kilit 40° (hassasiyet 0 → 55°, 1 → 25°), üs 1.25.
+- **Dik yön kilidi (iPhone):** sayfa dikey kalır, telefon yan tutulunca kumanda CSS ile ±90° döner (`layoutRacePad`, `.race-pad.turned`): FREN kullanıcının solunda, GAZ sağında. Yön: telefonun üstü solda → 90°, sağda → −90° (`uiRot`; `gz` işaretinden platform kuralı, ilk tahmin iOS → −1). Telefon 0.6 sn dik tutulursa "Telefonu yan çevir" uyarısı.
 
 ## Gerçek cihazda doğrulanmayanlar
 
