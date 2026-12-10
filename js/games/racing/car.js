@@ -22,11 +22,17 @@ export const CAR = {
   STEER_V: 24,             // bu hızda (m/s) kilit yarıya iner
   STEER_MIN: 0.07,         // rad — yüksek hızda en az kilit
   ASSIST: 0.5,             // denge yardımı (0 = yok, 1 = güçlü)
+  // Fren (2026-12-10, kullanıcı: "frene basınca hemen kayıyor" → "gerçek hayattaki gibi": ABS + ESC'li araba)
+  BRAKE_RISE: 0.15,        // sn — fren basıncı (hidrolik) bu sürede dolar
+  BRAKE_FALL: 0.08,        // sn — bırakınca boşalma
+  REAR_BRAKE_GRIP: 0.3,    // EBD: arka fren, arka lastik tutunmasının en fazla bu payını kullanır
+  ESC_BRAKE_BETA: 0.04,    // rad — frende kayma açısı eşiği (normalde 0.12)
+  ESC_BRAKE_K: 8,          // frende denge yardımı sönüm çarpanı
   LEN: 4.4, WID: 1.9,
 };
 
 export function makeCar(x, z, h) {
-  return { x, z, h, vx: 0, vy: 0, r: 0, delta: 0, ax: 0, slip: 0, wheelSpin: 0, rpm: 0, gear: 1 };
+  return { x, z, h, vx: 0, vy: 0, r: 0, delta: 0, ax: 0, brakeP: 0, slip: 0, wheelSpin: 0, rpm: 0, gear: 1 };
 }
 
 /** Hıza bağlı en büyük direksiyon açısı (yardım) */
@@ -48,7 +54,12 @@ export function stepCar(c, input, dt, P = CAR) {
   c.delta += ds;
 
   // boyuna kuvvet
-  const gas = input.gas || 0, brake = input.brake || 0;
+  const gas = input.gas || 0;
+  // fren basıncı rampası: düğme dijital ama fren hidrolik gibi ~0.15 sn'de dolar
+  const bIn = input.brake || 0, bp = c.brakeP || 0;
+  c.brakeP = bIn > bp ? Math.min(bIn, bp + dt / P.BRAKE_RISE) : Math.max(bIn, bp - dt / P.BRAKE_FALL);
+  const brake = c.brakeP;
+  const braking = brake > 0 && v > 0.5;
   let fx = 0;
   const pw = P.POWER * (input.nitro ? P.NITRO_POWER : 1);
   if (gas > 0) fx += gas * Math.min(P.FMAX * (input.nitro ? 1.25 : 1), pw / Math.max(Math.abs(v), 1));
@@ -72,7 +83,8 @@ export function stepCar(c, input, dt, P = CAR) {
   const aF = Math.atan2(c.vy + P.A * c.r, Math.abs(vxs)) - c.delta * Math.sign(vxs);
   const aR = Math.atan2(c.vy - P.B * c.r, Math.abs(vxs));
   const maxF = P.MU * fzF;
-  const rearLong = Math.min(Math.abs(fx) * (fx > 0 ? 1 : 0.3), P.MU * fzR * 0.95); // arkadan itiş; frenin %30'u arkada
+  // arkadan itiş; frende frenin %30'u arkada ama EBD arka lastiğin yanal tutunmasını korur
+  const rearLong = fx > 0 ? Math.min(fx, P.MU * fzR * 0.95) : Math.min(Math.abs(fx) * 0.3, P.MU * fzR * (braking ? P.REAR_BRAKE_GRIP : 0.95));
   const maxR = Math.sqrt(Math.max(0.05 * (P.MU * fzR) ** 2, (P.MU * fzR) ** 2 - rearLong ** 2));
   fyF = -maxF * Math.tanh(P.CF * aF / maxF);
   fyR = -maxR * Math.tanh(P.CR * aR / maxR);
@@ -100,8 +112,9 @@ export function stepCar(c, input, dt, P = CAR) {
     const rMax = P.MU * 9.81 / Math.abs(c.vx) * 1.05;
     if (Math.abs(c.r) > rMax) c.r -= Math.sign(c.r) * (Math.abs(c.r) - rMax) * Math.min(1, P.ASSIST * dt * 12);
     const beta = Math.atan2(c.vy, Math.abs(c.vx));
-    if (Math.abs(beta) > 0.12) {
-      const k = P.ASSIST * dt * 4 * (Math.abs(beta) - 0.12) / Math.abs(beta);
+    const b0 = braking ? P.ESC_BRAKE_BETA : 0.12;
+    if (Math.abs(beta) > b0) {
+      const k = P.ASSIST * dt * 4 * (braking ? P.ESC_BRAKE_K : 1) * (Math.abs(beta) - b0) / Math.abs(beta);
       c.vy -= c.vy * Math.min(0.5, k);
       c.r -= (c.r - c.vx * Math.tan(c.delta) / L) * Math.min(0.5, k);
     }

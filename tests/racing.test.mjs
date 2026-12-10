@@ -63,6 +63,19 @@ test('araba: 0-100 km/s ~4-8 sn, en yüksek hız ~200-250, 100→0 fren 35-60 m'
   assert.ok(b.x - x0 > 35 && b.x - x0 < 60, `fren mesafesi ${(b.x - x0).toFixed(1)} m`);
 });
 
+test('araba: virajda tam fren savrulmaz (ABS + ESC gibi), araba yine döner', () => {
+  // kullanıcı: "frene basıldığında hemen kayıyor" (2026-12-10). Eski kodda 0.15 direksiyonda 38°, 0.35'te 49° kayma.
+  for (const steer of [0.15, 0.35, -0.35, 0.6]) {
+    const c = makeCar(0, 0, 0); c.vx = 150 / 3.6;
+    for (let i = 0; i < 120; i++) stepCar(c, { steer, gas: 1 }, 1 / 120);
+    const h0 = c.h;
+    let mx = 0;
+    for (let i = 0; i < 240; i++) { stepCar(c, { steer, brake: 1 }, 1 / 120); mx = Math.max(mx, c.slip); }
+    assert.ok(mx * 180 / Math.PI < 6, `direksiyon ${steer}: en büyük kayma ${(mx * 180 / Math.PI).toFixed(1)}°`);
+    assert.ok(Math.sign(c.h - h0) === Math.sign(steer) && Math.abs(c.h - h0) > 0.15, `frende de döner: ${(c.h - h0).toFixed(2)} rad`);
+  }
+});
+
 test('araba: sağa direksiyon sağa (+z) döndürür; nitro hızlandırır', () => {
   const c = makeCar(0, 0, 0); c.vx = 20;
   for (let i = 0; i < 120; i++) stepCar(c, { steer: 1, gas: 0.5 }, 1 / 120);
