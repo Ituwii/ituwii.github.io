@@ -3,6 +3,7 @@ let ctx = null;
 let master = null;
 let noiseBuf = null;
 let rumbleNode = null;
+const engines = [];
 
 export function unlockAudio() {
   if (!ctx) {
@@ -208,6 +209,63 @@ export const sfx = {
     if (!ok()) return;
     tone(320, 0.08, { type: 'triangle', gain: 0.25, endFreq: 180 });
     noise(0.06, { type: 'lowpass', freq: 900, gain: 0.2 });
+  },
+  /**
+   * Yarış: oyuncu arabalarının motor sesi (en fazla 4 ses). list: [{rpm 0..1, load 0..1, nitro}] ya da null (sustur).
+   * Testere dişi + kare dalga, alçak geçiren süzgeç; devir frekansı, yük süzgeci ve sesi açar.
+   */
+  engines(list) {
+    if (!ok()) return;
+    const n = list ? Math.min(4, list.length) : 0;
+    const vol = n ? 0.16 / Math.sqrt(n) : 0;
+    for (let i = 0; i < Math.max(n, engines.length); i++) {
+      if (i >= n) { if (engines[i]) engines[i].g.gain.setTargetAtTime(0, ctx.currentTime, 0.08); continue; }
+      if (!engines[i]) {
+        const o1 = ctx.createOscillator(); o1.type = 'sawtooth';
+        const o2 = ctx.createOscillator(); o2.type = 'square';
+        const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 3;
+        const g = ctx.createGain(); g.gain.value = 0;
+        const g2 = ctx.createGain(); g2.gain.value = 0.35;
+        o1.connect(f); o2.connect(g2); g2.connect(f); f.connect(g); g.connect(master);
+        o1.start(); o2.start();
+        engines[i] = { o1, o2, f, g };
+      }
+      const e = engines[i], v = list[i], t = ctx.currentTime;
+      const hz = 38 + v.rpm * 120 + (v.nitro ? 12 : 0);
+      e.o1.frequency.setTargetAtTime(hz, t, 0.05);
+      e.o2.frequency.setTargetAtTime(hz * 0.5 + 1.5, t, 0.05);
+      e.f.frequency.setTargetAtTime(380 + v.load * 900 + v.rpm * 500 + (v.nitro ? 700 : 0), t, 0.06);
+      e.g.gain.setTargetAtTime(vol * (0.45 + 0.55 * v.load), t, 0.06);
+    }
+  },
+  /** Yarış: nitro ateşlemesi (fışşş + uğultu) */
+  nitro() {
+    if (!ok()) return;
+    const n = noise(0.7, { type: 'bandpass', freq: 900, q: 0.6, gain: 0.3, attack: 0.03 });
+    n.f.frequency.exponentialRampToValueAtTime(3200, n.t + 0.5);
+    tone(90, 0.5, { type: 'sawtooth', gain: 0.12, endFreq: 160 });
+  },
+  /** Yarış: geri sayım bip'i (son = BAŞLA, tiz ve uzun) */
+  beep(last = false) {
+    if (!ok()) return;
+    tone(last ? 1320 : 660, last ? 0.5 : 0.22, { type: 'square', gain: 0.12 });
+  },
+  /** Yarış: nitro kutusu toplandı */
+  pickup() {
+    if (!ok()) return;
+    [880, 1175, 1568].forEach((f, i) => tone(f, 0.12, { type: 'triangle', gain: 0.12, at: i * 0.05 }));
+  },
+  /** Yarış: hız şeridi */
+  boost() {
+    if (!ok()) return;
+    const n = noise(0.45, { freq: 500, q: 0.8, gain: 0.25, attack: 0.02 });
+    n.f.frequency.exponentialRampToValueAtTime(2600, n.t + 0.4);
+  },
+  /** Yarış: duvara / arabaya sürtünme-çarpma (v 0..1) */
+  scrape(v = 0.5) {
+    if (!ok()) return;
+    noise(0.15 + v * 0.25, { type: 'bandpass', freq: 700 + Math.random() * 600, q: 1.2, gain: 0.12 + v * 0.3 });
+    tone(70 + Math.random() * 30, 0.15, { gain: 0.15 + v * 0.3, endFreq: 45 });
   },
   fanfare() {
     if (!ok()) return;

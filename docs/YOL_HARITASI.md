@@ -5,6 +5,7 @@
 | Oyun | Uygunluk | Neden | İş yükü |
 |---|---|---|---|
 | ~~🏓 Masa tenisi~~ | ✅ | 2026-12-04'te yapıldı (1v1, 2v2, CPU, antrenman, raket açısı). | — |
+| ~~🏎️ Yarış~~ | ✅ | 2026-12-10'da yapıldı (1–4 kişi + CPU, direksiyon, nitro, ideal rota, Gece Şehir). Sıradaki: yeni haritalar (sahil yolu, dağ/orman, çöl kanyonu). | — |
 | ⚾ Beyzbol | ⭐⭐⭐⭐ | Vuruş tenisteki zamanlamanın aynısı. Atıcı hız ve falso seçer. | Orta |
 | ⚔️ Kılıç düellosu | ⭐⭐⭐⭐ | Telefonun açısı kılıcın açısı; bloklamak için açıyı tut. 1v1. | Orta–büyük |
 | 🏹 Okçuluk | ⭐⭐⭐ | Göreli jiroskop nişanı ve "ortala". Basılı tut + geri çek = yayı ger. | Orta |

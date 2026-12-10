@@ -35,6 +35,7 @@
           <button class="chip" data-v="golf">⛳ Golf</button>
           <button class="chip" data-v="boxing">🥊 Boks</button>
           <button class="chip" data-v="pingpong">🏓 Masa tenisi</button>
+          <button class="chip" data-v="racing">🏎️ Yarış</button>
         </div>
       </div>
 
@@ -170,6 +171,28 @@
             <button data-v="hard">Zor</button>
           </div>
         </div>
+        <div class="opt-row" data-sport="racing">
+          <label>Harita</label>
+          <div class="seg" id="rcmapSeg">
+            <button data-v="night" class="on">🌃 Gece Şehir</button>
+          </div>
+        </div>
+        <div class="opt-row" data-sport="racing">
+          <label>Tur</label>
+          <div class="seg" id="rclapsSeg">
+            <button data-v="1">1 tur</button>
+            <button data-v="3" class="on">3 tur</button>
+            <button data-v="5">5 tur</button>
+          </div>
+        </div>
+        <div class="opt-row" data-sport="racing">
+          <label>CPU seviyesi</label>
+          <div class="seg" id="rccpuSeg">
+            <button data-v="easy">Kolay</button>
+            <button data-v="normal" class="on">Orta</button>
+            <button data-v="hard">Zor</button>
+          </div>
+        </div>
         <div class="opt-row" data-sport="tennis">
           <label>CPU seviyesi</label>
           <div class="seg" id="diffSeg">
@@ -223,6 +246,13 @@
         <div><b>🏓 Servis</b>Bir kez salla: top havaya atılır. Top düşerken tekrar salla. Top önce kendi tarafına, sonra rakibe seker. 11 sayıda 2 fark gerekir; servis her 2 sayıda değişir.</div>
       </div>
 
+      <div class="card howto" data-sport="racing">
+        <div><b>📱 Direksiyon</b>Telefonu yan çevir, iki elinle direksiyon gibi tut (ekran sana baksın). Sağa çevir = sağa döner, sola çevir = sola. 40° çevirmek tam kilit. Düz tutarken telefondaki "Ortala"ya bas.</div>
+        <div><b>⛽ Gaz ve fren</b>Sağ başparmak GAZ, sol başparmak FREN. Dururken frene basılı tutarsan geri gider. Virajdan önce fren yap: hızlı girersen araba dışarı kayar.</div>
+        <div><b>🔥 Nitro</b>Yoldaki parlayan mavi kutular nitro çubuğunu doldurur. Ortadaki NİTRO düğmesine basılı tuttukça yanar. Yerdeki oklu şeritler anında hızlandırır.</div>
+        <div><b>🟢 İdeal rota</b>Yerdeki çizgi en hızlı yolu gösterir. Yeşil: gaz. Sarı: gazı bırak. Kırmızı: hemen fren!</div>
+      </div>
+
       <div class="start-row">
         <button class="btn primary big" id="startBtn">▶ Maçı başlat</button>
         <button class="btn" id="fsBtn">⛶ Tam ekran</button>
@@ -248,6 +278,7 @@
       </div>
       <div class="golf-hud hidden" id="golfHud"></div>
       <div class="box-hud hidden" id="boxHud"></div>
+      <div class="race-hud hidden" id="raceHud"></div>
       <div class="top-right">
         <div class="pchips" id="pchips"></div>
         <button class="icon-btn" id="pauseBtn" title="Menü">☰</button>

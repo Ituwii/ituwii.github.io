@@ -3,7 +3,7 @@
 ## Birim ve simülasyon testleri
 
 ```bash
-npm test        # node --test tests/*.test.mjs  (şu an 107 test, ~1-2 dk)
+npm test        # node --test tests/*.test.mjs  (şu an 130 test, ~1-2 dk)
 node --test --test-name-pattern="putter" tests/golfswing.test.mjs   # tek test
 ```
 
@@ -17,6 +17,8 @@ node --test --test-name-pattern="putter" tests/golfswing.test.mjs   # tek test
 | `tests/boxswing.test.mjs` | sentetik boks hareketleri (rastgele tutuş, sağ/sol el, karışık jiroskop eksenleri, çapraz duruş): kalibrasyon, poz algılama, yumruk türü, gövde yumruğu, geri çekme sayılmaz, titreme sayılmaz, güç, ileri yönün tazelenmesi, raunt başı gard kontrolü, kalite uyarısı |
 | `tests/pingpong.test.mjs` | masa tenisi skoru (11/6 sayı, 2 fark, servis dönüşü, çiftler sırası), fizik (topspin kısa düşer, solveShot / solveServe hedefe iner, file, zemin), CPU maçları, çiftlerde sırayla vurma, doğru açı içeride / çok açık dışarı / çok kapalı file, rastgele sallayan kaybeder, 180 ms geri sarma, servis hatası, let, antrenman. Rastgelelik tohumlu (`seeded`). 2. tur: ters tarafla sallamak ıska, karakterin tutuş tarafına yerleşmesi, tutuş değişince yeniden planlama, telefon nişanının yönü. |
 | `tests/pingpongswing.test.mjs` | sentetik oyuncu (art arda vuruşlar, yavaş poz geçişleri): yüz açısı (±6°), topspin / kesme / düz, güç, kıpırdama, kalibrasyon (3 tutuş/yön düzeni), forehand/backhand ayrımı, nişan (düz ~0, 18° sağ/sol), canlı tutuş değişimi, backhand'de aynı yüz uyarısı, karışık jiroskop eksenleri |
+| `tests/racing.test.mjs` | yarış: pist izdüşümü, haritaların kendini kesmemesi ve ~1 dk tur, ideal rota ve hedef hız, araba 0-100 / son hız / fren mesafesi, sağa direksiyon sağa döner, nitro, savrulma yardımı, geri sayım, tur sayımı (geri gidip geçmek sayılmaz), kutu ve şerit, duvar, 6 CPU 3 turu bitirir, zor > kolay, insan bitirince biter, komut gelmezse gaz bırakılır |
+| `tests/racesteer.test.mjs` | sentetik direksiyon: yatay-sol/sağ × Android/iOS işareti, ölü bölge ve 40° kilit, sonradan merkez, jiroskop öğrenme (ters / yanlış eksen), gürültü, düz tutuş, hassasiyet |
 | `tests/golfswing.test.mjs` | sentetik golf sallaması (yüz, yol, güç), TUT mantığı, putter, kıpırdama ve titreme, çubuk sıfırlanması |
 
 **İlkeler:**

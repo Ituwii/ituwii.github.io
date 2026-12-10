@@ -4,6 +4,7 @@ import { BowlSwing } from './bowl.js';
 import { GolfSwing } from './golfswing.js';
 import { PaddleSwing } from './pingpong.js';
 import { BoxTracker, POSE_NAMES, TYPE_NAMES, CALIBRATION_STEPS } from './boxing.js';
+import { SteerWheel } from './steer.js';
 import { unlockAudio, sfx } from '../core/audio.js';
 import { BUILD, watchVersion, showUpdateBanner } from '../core/version.js';
 import { COLORS } from '../games/tennis/constants.js';
@@ -250,7 +251,8 @@ function onMsg(msg) {
       if (phase !== 'game' && phase !== 'lobby' && paddle.calib) { paddle.cancelCalibration(); sendPPCal(); }
       if (sport === 'boxing') onBoxPhase(msg);
       if (phase === 'game' && sport === 'golf') { $('#gBig').textContent = 'Golf başlıyor ⛳'; $('#gSub').textContent = 'Saha hazırlanıyor…'; setGolfEnabled(false); }
-      if (phase === 'lobby') setPad('Lobidesin ✅', sport === 'bowling' ? 'Herkes katılınca oyunu başlat. Telefonu top gibi kavra.' : sport === 'golf' ? 'Herkes katılınca oyunu başlat. Telefonu golf sopası gibi iki elinle tut.' : sport === 'pingpong' ? 'Herkes katılınca maçı başlat. Telefonu küçük bir raket gibi alt ucundan tut: ekran raketin yüzü.' : 'Herkes katılınca iPad\'den ya da buradan maçı başlat. Telefonu raket sapı gibi tut.');
+      if (phase === 'game' && sport === 'racing') onRacePhase();
+      if (phase === 'lobby') setPad('Lobidesin ✅', sport === 'racing' ? 'Herkes katılınca yarışı başlat. Telefonu yan çevirip direksiyon gibi tutacaksın: sağ başparmak GAZ, sol başparmak FREN.' : sport === 'bowling' ? 'Herkes katılınca oyunu başlat. Telefonu top gibi kavra.' : sport === 'golf' ? 'Herkes katılınca oyunu başlat. Telefonu golf sopası gibi iki elinle tut.' : sport === 'pingpong' ? 'Herkes katılınca maçı başlat. Telefonu küçük bir raket gibi alt ucundan tut: ekran raketin yüzü.' : 'Herkes katılınca iPad\'den ya da buradan maçı başlat. Telefonu raket sapı gibi tut.');
       else if (phase === 'game') setPad('Maç başlıyor!', 'Hazır ol…');
       else if (phase === 'spectate') setPad('İzleyicisin', 'Bu maçta yer yok, sonraki maçı bekle.');
       showButtons();
@@ -265,6 +267,10 @@ function onMsg(msg) {
       }
       if (msg.sport === 'golf') {
         $('#padSub').textContent = `⛳ Golf · ${msg.players.length} oyuncu: ${msg.players.map((p) => p.name).join(', ')}. iPad'den ya da buradan oyunu başlat.`;
+        break;
+      }
+      if (msg.sport === 'racing') {
+        $('#padSub').textContent = `🏎️ Yarış · ${msg.players.length} sürücü: ${msg.players.map((p) => p.name).join(', ')}. Boş yerlere CPU araba girer. iPad'den ya da buradan başlat.`;
         break;
       }
       if (msg.sport === 'bowling') {
@@ -329,6 +335,8 @@ function onMsg(msg) {
       setPad('Kalibrasyonsuz oynuyorsun', 'İlk vuruşun "düz" sayılır. Maçtan sonra lobide kalibrasyonu yapabilirsin.');
       break;
     case 'bturn': onBowlTurn(msg); break;
+    case 'rcstate': onRaceState(msg); break;
+    case 'rcev': onRaceEvent(msg); break;
     case 'stale': showUpdateBanner('Bu telefonda eski sürüm açık. Yenile, sonra yeniden bağlan.'); break;
     case 'bxstate': case 'bxguard': case 'bxbreak': case 'bxres': case 'bxhit': case 'bxdown': case 'bxrej': case 'bxcue': case 'bxtres':
       onBoxMsg(msg); break;
@@ -375,7 +383,8 @@ function onMsg(msg) {
       phase = 'over';
       setSportView(false);
       clearCue();
-      if (msg.score != null && sport === 'boxing') setPad('Antrenman bitti 🎯', `${msg.score} puan. Tekrar?`);
+      if (sport === 'racing') setPad(msg.place === 1 ? 'KAZANDIN! 🏆' : `${msg.place}. oldun 🏁`, msg.place === 1 ? 'Harika yarıştı!' : `${msg.winner} kazandı. Tekrar?`);
+      else if (msg.score != null && sport === 'boxing') setPad('Antrenman bitti 🎯', `${msg.score} puan. Tekrar?`);
       else setPad(msg.won ? 'KAZANDIN! 🏆' : 'Maç bitti', msg.won ? 'Harika maçtı!' : `${msg.winner} kazandı. Rövanş?`);
       boxSt.phase = 'over';
       vibrate(msg.won ? [50, 80, 50, 80, 120] : 200);
@@ -427,6 +436,8 @@ function setSportView(view) {
   $('#bowlPad').classList.toggle('hidden', view !== 'bowling');
   $('#golfPad').classList.toggle('hidden', view !== 'golf');
   $('#boxPad').classList.toggle('hidden', view !== 'boxing');
+  $('#racePad').classList.toggle('hidden', view !== 'racing');
+  document.body.classList.toggle('racing', view === 'racing');
   $('#pad').classList.toggle('hidden', !!view);
   document.querySelector('.ctl-bottom').classList.toggle('hidden', !!view);
 }
@@ -927,6 +938,86 @@ function onBoxMsg(msg) {
         : msg.late ? 'Süre doldu: daha hızlı yumruk at' : msg.early ? `Savunma istendi, yumruk attın (${msg.got})` : `Algılanan: ${msg.got || '—'}`;
       if (!msg.ok) vibrate(120);
       break;
+  }
+}
+
+/* ------------------------------------------------------------ yarış */
+
+const wheel = new SteerWheel();
+wheel.setSensitivity(sens);
+$('#sens').addEventListener('input', (e) => wheel.setSensitivity(+e.target.value));
+let wheelLast = 0;
+window.addEventListener('devicemotion', (e) => {
+  if (sport !== 'racing') return;
+  const g = e.accelerationIncludingGravity;
+  if (!g || g.x == null) return;
+  const now = performance.now();
+  const dt = wheelLast ? Math.min(0.1, (now - wheelLast) / 1000) : 1 / 60;
+  wheelLast = now;
+  const rr = e.rotationRate;
+  wheel.onMotion([g.x, g.y, g.z || 0], rr && rr.alpha != null ? rr.alpha : null, dt);
+});
+const rc = { gas: false, brake: false, nitro: false, sent: '', sentAt: 0, started: false };
+// çoklu dokunma: her düğme kendi parmaklarını sayar
+function holdBtn(el, key) {
+  const ids = new Set();
+  const set = () => { rc[key] = ids.size > 0; el.classList.toggle('on', rc[key]); sendRace(true); };
+  el.addEventListener('pointerdown', (e) => { e.preventDefault(); ids.add(e.pointerId); try { el.setPointerCapture(e.pointerId); } catch (x) { /* yok say */ } if (key !== 'brake') vibrate(8); set(); });
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(ev, (e) => { ids.delete(e.pointerId); set(); });
+  el.addEventListener('contextmenu', (e) => e.preventDefault());
+  el.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
+}
+holdBtn($('#rpGas'), 'gas');
+holdBtn($('#rpBrake'), 'brake');
+holdBtn($('#rpNitro'), 'nitro');
+$('#rpCenter').addEventListener('click', () => { wheel.center(); vibrate(20); $('#rpBig').textContent = 'Direksiyon ortalandı ✅'; });
+function sendRace(force = false) {
+  if (!client || sport !== 'racing' || phase !== 'game') return;
+  const msg = { t: 'rcin', s: Math.round(wheel.value * 100) / 100, g: rc.gas ? 1 : 0, b: rc.brake ? 1 : 0, n: rc.nitro ? 1 : 0 };
+  const key = `${msg.s}|${msg.g}|${msg.b}|${msg.n}`;
+  const now = performance.now();
+  if (!force && key === rc.sent && now - rc.sentAt < 100) return;
+  rc.sent = key; rc.sentAt = now;
+  if (client.connected !== false) client.send(msg);
+}
+setInterval(() => {
+  if (sport !== 'racing' || phase !== 'game') return;
+  sendRace();
+  const d = Math.max(-60, Math.min(60, wheel.deg));
+  $('#rpWheel').style.transform = `rotate(${d.toFixed(1)}deg)`;
+  $('#rpDeg').textContent = wheel.samples ? `${Math.round(wheel.value * 100)}%${wheel.flat ? ' · telefonu dik tut' : ''}` : 'sensör yok';
+  $('#rpRotate').classList.toggle('show', wheel.samples > 10 && !wheel.landscape && !wheel.flat && window.innerHeight > window.innerWidth);
+}, 33);
+function onRacePhase() {
+  rc.started = false;
+  $('#rpBig').textContent = 'Telefonu yan çevir, düz tut';
+  $('#rpPos').textContent = '–/6'; $('#rpLap').textContent = 'Tur –'; $('#rpKmh').textContent = '0 km/s';
+  try { screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {}); } catch (e) { /* yok say */ }
+  setTimeout(() => wheel.center(), 300);
+}
+function onRaceState(msg) {
+  if (sport !== 'racing') return;
+  $('#rpPos').textContent = `${msg.pos}/${msg.n}`;
+  $('#rpLap').textContent = msg.fin ? 'Bitti 🏁' : `Tur ${msg.lap}/${msg.laps}`;
+  $('#rpKmh').textContent = `${msg.kmh} km/s`;
+  $('#rpNitroBar').style.width = `${Math.round((msg.nitro || 0) * 100)}%`;
+  $('#rpNitro').classList.toggle('empty', !(msg.nitro > 0.01));
+}
+const fmtT = (t) => { const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s < 10 ? '0' : ''}${s.toFixed(2)}`; };
+function onRaceEvent(msg) {
+  if (sport !== 'racing') return;
+  const big = $('#rpBig');
+  switch (msg.k) {
+    case 'cd':
+      if (msg.n === 3) wheel.center(); // geri sayım başında düz tutuşu merkez al
+      big.textContent = String(msg.n); vibrate(30); break;
+    case 'go': big.textContent = 'BAŞLA! 🏁'; vibrate(120); break;
+    case 'lap': big.textContent = `${msg.final ? 'SON TUR!' : `Tur ${msg.lap}/${msg.laps}`} · ${fmtT(msg.time)}${msg.best ? ' ⭐' : ''}`; vibrate([30, 40, 30]); break;
+    case 'pick': big.textContent = '+ NİTRO 🔥'; vibrate(25); break;
+    case 'boost': vibrate(40); break;
+    case 'hit': vibrate(Math.round(30 + msg.v * 90)); break;
+    case 'wrong': if (msg.on) { big.textContent = '⚠️ TERS YÖN'; vibrate([80, 60, 80]); } else big.textContent = ''; break;
+    case 'fin': big.textContent = `🏁 ${msg.place}. oldun · ${fmtT(msg.time)}`; vibrate([50, 80, 50, 80, 120]); break;
   }
 }
 

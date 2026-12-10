@@ -27,11 +27,14 @@ js/host/boxcal.js       iPad: kalibrasyon talimat paneli (SVG figürler, #bxCalP
 js/controller/pingpong.js masa tenisi raket analizi (PaddleSwing: güç, falso, raket yüzü açısı)
 js/host/pingpong.js     iPad: masa tenisi bağlama, skor tablosu, sesler, telefona mesajlar, kalibrasyon bekleme kartı (#ppWait)
 js/host/ppcal.js        iPad: masa tenisi kalibrasyon figürleri (boks paneli renderCalPanel'e item.kit olarak)
+js/controller/steer.js  yarış direksiyonu (SteerWheel: yerçekimi açısı + jiroskop, merkeze göre)
+js/host/racing.js       iPad: yarış bağlama, bölünmüş ekran HUD'u (#raceHud), mini harita, motor sesleri, telefona mesajlar, sonuç tablosu
 
 js/games/tennis/        constants, ball (top fiziği + predict), scoring, game (TennisGame), characters (ortak karakter modeli!), render
 js/games/bowling/       constants, lane (pist fiziği), deck (lobut çarpışması, cannon-es), scoring, game, render
 js/games/boxing/        constants, game (BoxingGame: raunt, savunma, nakavt, CPU), training (PadTraining), render
 js/games/pingpong/      constants (masa, FORMATS, FACE_LEVELS, idealFace), ball (fizik + solveShot/solveServe), scoring (PPScore), game (PingPongGame), render (kamera, canlı raket + kol, animasyon, iz), venue (Boğaz kıyısı stadı)
+js/games/racing/        track (pist eğrisi, izdüşüm), racingline (ideal rota + hedef hız), car (bisiklet modeli fizik), maps (MAPS), game (RaceGame: tur, sıra, kutu, şerit, CPU), carmodel (araba), city (Gece Şehir mekânı), render (bölünmüş ekran, kamera, rota çizgisi)
 js/games/golf/          rng, constants (sopalar, zeminler, temalar), course (saha üretimi), physics (top uçuşu/yuvarlanma), game, render
 
 tests/*.test.mjs        node --test birim ve simülasyon testleri
@@ -91,6 +94,7 @@ telefon (play.html)                           iPad (host.html)
 | Bowling | `aim{pos,ang}`, `hold`, `arm{a}`, `bcancel`, `throw{power,spin,dir}` | `bturn`, `bthrow`, `bres`, `over` |
 | Boks | `bxpunch{type,power,body,ok,conf}`, `bxpose{pose}`, `bxcal{state:'ok'|'need'|'running',why,id,at,owner}`, `bxcalstep{step}` (iPad'de resimli kalibrasyon talimatı), `bxhand{hand}` | `bxstate`, `bxguard` (raunt başı gard kontrolü), `bxbreak`, `bxres` (kendi yumruğun), `bxhit` (yediğin), `bxdown`, `bxrej`, `bxcue`/`bxtres` (antrenman), `over` |
 | Masa tenisi | `ttswing{power,spin:'top'|'back'|'flat',face,stroke:'fh'|'bh',aim}` (face: raket açısı °, + açık; aim −1..1, + sağa), `ttpose{q:[w,x,y,z],g}` (saniyede 20, canlı raket yönü + tutuş), `ttcal{state,at,id}`, `ttcalstep{step}` (iPad'de resimli talimat) | tenis mesajları yeniden kullanılır: `serve{sport}`, `cue`, `result{spin,face:{face,ideal,verdict}}` ya da `result{r:'wrongside',need}`, `timing`, `point`, `over`; ayrıca `ttcalskip` (iPad'de 'Beklemeden başla'). Telefon tenis pad'ini (`#pad`) kullanır, LOP gizlenir |
+| Yarış | `rcin{s,g,b,n}` (s direksiyon −1..1 + sağ, g gaz, b fren, n nitro; değişince ve en az 10 Hz) | `rcstate{pos,n,lap,laps,nitro,kmh,wrong,fin,phase}` (4 Hz), `rcev{k:'cd'|'go'|'lap'|'pick'|'boost'|'hit'|'wrong'|'fin',...}`, `over{place,n,winner}` |
 | Golf | `gclub{club}`, `gaim{aim}`, `gview{on}`, `gmeter{a,f,hold,done}`, `gpractice{power}`, `gswing{power,face,path}`, `gnext` | `ghole`, `gturn{you,club,clubs,range,dist,lie,wind,...}`, `gclub`, `gshot`, `gres`, `gcard`, `over` |
 
 Yeni mesaj eklerken `js/host/main.js` içindeki `handleMsg` yönlendirmesine ekle. Oyuna özgü mesajlar `case 'gclub': case ...:` gibi gruplanmış.

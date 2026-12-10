@@ -9,6 +9,7 @@ Telefonunu rakete çeviren, tarayıcıda çalışan çok oyunculu spor oyunu. Oy
 - **Bowling:** 1–4 kişi sırayla atar, isteğe bağlı CPU rakip. Gerçekçi pist ve lobut fiziği, bilek çevirerek falso.
 - **Boks:** 1v1 (iki oyuncu bölünmüş ekran ya da CPU'ya karşı) ve pad antrenmanı. Oyuncu 1 ya da 2 telefonla (iki el) oynar. İlk maçtan önce 25 sn'lik kalibrasyon.
 - **Masa tenisi:** 1v1, 2v2 (çiftler, sırayla vurma), CPU ve antrenman. 6 / 11 sayı ya da 3 oyundan 2. Zamanlama yönü, sallama yönü falsoyu (topspin / kesme), raket yüzünün açısı topun yüksekliğini belirler.
+- **Yarış:** 1–4 kişi (ekran bölünür) + CPU, toplam 6 araba. Telefonu yan çevirip direksiyon gibi çevir; GAZ / FREN / NİTRO düğmeleri. Yerde nitro kutuları, hız şeritleri ve renkli ideal rota çizgisi. 1 / 3 / 5 tur. Harita: Gece Şehir (diğerleri sırayla eklenecek).
 - **Golf:** 1–4 kişi, 6 farklı saha × 9 delik = 54 delik, ayrıca her seferinde yeni üretilen "Karışık" saha. Wii'deki gibi TUT'a basılı tutup gerçek golf sallaması.
 
 Kod her oyun `js/games/<oyun>/` altında olacak şekilde modülerdir.
@@ -115,6 +116,9 @@ js/games/boxing/      boks: kurallar, savunma, CPU, pad antrenmanı, 3D ring
 js/host/boxing.js     boks için iPad tarafı (HUD, sesler, mesajlar)
 js/games/pingpong/    masa tenisi: top fiziği (falso, file), kurallar, CPU, 3D salon
 js/host/pingpong.js   masa tenisi için iPad tarafı (skor, sesler, mesajlar)
+js/games/racing/      yarış: pist, ideal rota, araba fiziği, kurallar, CPU, gece şehir sahnesi
+js/host/racing.js     yarış için iPad tarafı (bölünmüş ekran HUD, sesler, mesajlar)
+js/controller/steer.js telefon direksiyonu (yerçekimi + jiroskop)
 js/core/audio.js      prosedürel sesler
 tests/                motor testleri (node --test)
 ```

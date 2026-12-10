@@ -99,6 +99,17 @@ Bu belge **Grafik / Animasyon / Tasarım** hattının temelidir.
 - Masa: mavi üst, beyaz çizgiler, lacivert kenar "SALLA SPOR" yazılı, eğik modern ayaklar.
 - Bilinen: hayalet karakterin yüz çizgileri kafanın arkasından görünüyor; karakter modeli tenisten (tombul), masa tenisine özgü bacak/diz yok; uzak topa uzanma (lunge) animasyonu yok. Gerçek iPad fps'i ölçülmedi (seyirci ~1000 örnek, 2048 gölge haritası).
 
+**Yarış** (`js/games/racing/render.js`, `carmodel.js`, `city.js`; 2026-12-10, temel görünüm):
+- **Bölünmüş ekran:** telefonu olan oyuncu sayısı: 1 tam, 2 üst-alt, 3–4 dörtlü (3 kişide 4. bölme lideri izleyen yayın kamerası). `viewRects()` kesirleri HUD ile ortak. Çoklu bölmede piksel oranı ≤ 1.5; yavaşsa (kare > 26 ms) 0.25 adımla 1'e iner.
+- **Kamera:** kovalama; mesafe 6.3 + 0.035·v, yükseklik 2.25 + 0.008·v, fov 60 + 0.22·v (≤ +16) + nitroda 7. Yön 5.5/sn ile yumuşatılır (virajda dönüş hissi). Geri sayımda önden arkaya süzülür. Çarpma ve nitroda sarsıntı.
+- **Araba** (`carmodel.js`, özgün): yan profil şekli genişlik boyunca çekilir, koyu cam kabin, arka kanat, ön farlar, arka ışık bandı (frende parlar), egzoz, dönen ve dönen-direksiyonlu tekerlekler, oyuncu renginde alt neon, yumuşak gölge lekesi, yolda far ışığı lekesi, nitroda mavi (şeritte sarı) alev. Yalpa/yunuslama.
+- **Gece Şehir** (`city.js`): sis + gradyan gök + yıldız + ay; PMREM ile üretilen neon ortam yansıması (ıslak asfalt ve boya parlar). Yol: koyu asfalt dokusu + ıslaklık (roughnessMap), kenar ve kesikli şerit çizgileri. Kaldırım, beton bariyer + üstünde camgöbeği/pembe neon şerit. 34 m'de bir sokak lambası (örnekli) + yolda ışık havuzu. Binalar tek birleşik geometri (dünya ölçüsünde UV, yanan pencere dokusu emissive), uzak silüet, uçak ışıkları. Türkçe neon tabelalar tek atlas (GECE, ÇAY EVİ, DÖNER 24, SİNEMA…). Güneyde deniz, rıhtım, karşı kıyı ışıkları ve ışıklı asma köprü. Başlangıçta damalı çizgi ve "SALLA SPOR GRAND PRİX" takı.
+- **İdeal rota çizgisi:** önündeki 140 m, her oyuncu yalnız kendi çizgisini görür (layers 1–4). Renk: o noktadaki hedef hıza inmek için gereken yavaşlama > 4.5 m/s² kırmızı, > 1.5 sarı, değilse yeşil. Ok (chevron) alfa dokusu ileri akar.
+- Nitro kutuları (dönen parlayan küp + hale), hız şeritleri (akan ok dokusu), lastik dumanı (kayma > 0.13 rad ya da sert fren), duvar kıvılcımı, ekranda sabit boyutlu isim etiketleri (kendi etiketin görünmez).
+- HUD (`#raceHud`, `js/host/racing.js`): her bölmede sıra, isim, tur, süre/en iyi tur, km/s + vites, nitro çubuğu, ortada mesaj (tur, + NİTRO, TERS YÖN, bitiş). Tek bölmede sağda sıralama tablosu. Sol altta mini harita. Telefon: yatay düzen, solda FREN, sağda GAZ, ortada direksiyon göstergesi, nitro çubuğu ve düğmesi, Ortala.
+- Ses: `sfx.engines([...])` (her oyuncu için testere + kare dalga, devir/yük), `nitro`, `beep`, `pickup`, `boost`, `scrape`.
+- Sıradaki grafik fikirleri: daha zengin araba modeli (jant, ayna, plaka), yağmur damlaları / su sıçraması, gerçek yansıma (Reflector, kaliteye bağlı), bloom benzeri parlama, köprü/tünel bölümü, seyirci ve havai fişek bitişte.
+
 ## HUD ve arayüz (`css/style.css`, `host.html`, `play.html`)
 
 - **Renkler:**

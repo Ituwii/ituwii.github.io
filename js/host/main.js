@@ -9,12 +9,16 @@ import { createBoxing, wireBoxing, boxingMessage } from './boxing.js';
 import { renderCalPanel } from './boxcal.js';
 import { createPingPong, wirePingPong, pingpongMessage } from './pingpong.js';
 import { PP_KIT } from './ppcal.js';
+import { createRacing, wireRacing, racingMessage } from './racing.js';
+import { MAPS } from '../games/racing/maps.js';
 import { BUILD, watchVersion, showUpdateBanner } from '../core/version.js';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const CPU_NAMES = ['Robo Ece', 'Robo Can', 'Robo Defne', 'Robo Kaan'];
+const RC_CPU_NAMES = ['Robo Ece', 'Robo Can', 'Robo Defne', 'Robo Kaan', 'Robo Arda', 'Robo Elif'];
+const RC_CARS = 6; // pistteki araba sayısı (insanlar + CPU)
 
 const state = {
   code: null,
@@ -36,6 +40,9 @@ const state = {
   ppformat: 'p11',
   ppcpu: 'normal',
   ppface: 'normal',
+  rcmap: 'night',
+  rclaps: '3',
+  rccpu: 'normal',
   // cid -> {cid, connId, name, color, hand, team, rtt, connected, joinedAt}
   members: new Map(),
   connToCid: new Map(),
@@ -224,6 +231,12 @@ function handleMsg(connId, msg) {
       pingpongMessage(state.game, p.idx, msg, Math.min(0.3, (m.rtt || 30) / 2000));
       break;
     }
+    case 'rcin': {
+      if (!m || !state.game || state.sport !== 'racing' || !state.playing) return;
+      const c = state.game.cars.find((q) => q.cid === m.cid);
+      if (c) racingMessage(state.game, c.idx, msg);
+      break;
+    }
     case 'ttcal': {
       if (!m) return;
       const was = m.ppcal;
@@ -312,11 +325,14 @@ seg('#ppmodeSeg', 'ppmode');
 seg('#ppformatSeg', 'ppformat');
 seg('#ppcpuSeg', 'ppcpu');
 seg('#ppfaceSeg', 'ppface');
+seg('#rcmapSeg', 'rcmap');
+seg('#rclapsSeg', 'rclaps');
+seg('#rccpuSeg', 'rccpu');
 
 function applySport() {
   document.querySelectorAll('[data-sport]').forEach((el) => el.classList.toggle('hidden', el.dataset.sport !== state.sport));
   document.querySelectorAll('#sportSeg button').forEach((b) => b.classList.toggle('on', b.dataset.v === state.sport));
-  $('#startBtn').textContent = state.sport === 'tennis' || state.sport === 'pingpong' ? '▶ Maçı başlat' : '▶ Oyunu başlat';
+  $('#startBtn').textContent = state.sport === 'tennis' || state.sport === 'pingpong' ? '▶ Maçı başlat' : state.sport === 'racing' ? '▶ Yarışı başlat' : '▶ Oyunu başlat';
   try { sessionStorage.setItem('salla.sport', state.sport); } catch (e) { /* yok say */ }
 }
 $('#sportSeg').addEventListener('click', (e) => {
@@ -328,7 +344,7 @@ $('#sportSeg').addEventListener('click', (e) => {
   renderLobby();
   for (const m of state.members.values()) send(m, { t: 'phase', phase: 'lobby', sport: state.sport });
 });
-try { const sp = sessionStorage.getItem('salla.sport'); if (sp === 'bowling' || sp === 'tennis' || sp === 'golf' || sp === 'boxing' || sp === 'pingpong') state.sport = sp; } catch (e) { /* yok say */ }
+try { const sp = sessionStorage.getItem('salla.sport'); if (['bowling', 'tennis', 'golf', 'boxing', 'pingpong', 'racing'].includes(sp)) state.sport = sp; } catch (e) { /* yok say */ }
 applySport();
 
 /** Raket sporlarında (tenis, masa tenisi) geçerli mod */
@@ -341,7 +357,7 @@ function roster() {
   const ms = [...state.members.values()].filter((m) => m.connected).sort((a, b) => a.joinedAt - b.joinedAt);
   const teams = [[], []];
   const bench = [];
-  if (state.sport === 'bowling' || state.sport === 'golf') return { teams: [ms.slice(0, 4), []], bench: ms.slice(4) };
+  if (state.sport === 'bowling' || state.sport === 'golf' || state.sport === 'racing') return { teams: [ms.slice(0, 4), []], bench: ms.slice(4) };
   if (state.sport === 'boxing') {
     const gs = boxGroups();
     const n = state.bxmode === 'training' ? 1 : 2;
@@ -420,10 +436,11 @@ function renderLobby(soft = false) {
   if (state.playing) return;
   const { teams, bench } = roster();
   if (state.sport === 'boxing') return renderBoxLobby(bench, soft);
-  const bowling = state.sport === 'bowling' || state.sport === 'golf';
+  const racing = state.sport === 'racing';
+  const bowling = state.sport === 'bowling' || state.sport === 'golf' || racing;
   const golf = state.sport === 'golf';
-  $('#team0h').textContent = golf ? 'Golfçüler · herkes kendi topunu oynar (en fazla 4)' : bowling ? 'Oyuncular · sırayla atar (en fazla 4)' : 'Takım A · yakın taraf';
-  $('#team1h').textContent = bowling ? 'Bilgisayar rakip' : 'Takım B · uzak taraf';
+  $('#team0h').textContent = racing ? 'Sürücüler · ekran kişi sayısına bölünür (en fazla 4)' : golf ? 'Golfçüler · herkes kendi topunu oynar (en fazla 4)' : bowling ? 'Oyuncular · sırayla atar (en fazla 4)' : 'Takım A · yakın taraf';
+  $('#team1h').textContent = racing ? 'CPU rakipler' : bowling ? 'Bilgisayar rakip' : 'Takım B · uzak taraf';
   for (const t of [0, 1]) {
     const html = [];
     if (bowling) {
@@ -431,8 +448,11 @@ function renderLobby(soft = false) {
         teams[0].forEach((m, i) => html.push(slotHtml(m, i, 0).replace(' · takım değiştirmek için dokun', '')));
         if (!teams[0].length) html.push(`<div class="slot cpu"><div class="av" style="background:#334155">📱</div><div class="nm">Telefon bekleniyor<small>QR kodu okutup katıl</small></div></div>`);
       } else {
-        const lv = { none: null, easy: 'Kolay', normal: 'Orta', hard: 'Zor' }[golf ? state.gcpu : state.bcpu];
-        html.push(lv
+        const lv = { none: null, easy: 'Kolay', normal: 'Orta', hard: 'Zor' }[racing ? state.rccpu : golf ? state.gcpu : state.bcpu];
+        if (racing) {
+          const n = RC_CARS - Math.min(4, teams[0].length);
+          html.push(`<div class="slot cpu"><div class="av" style="background:#334155">🏎️</div><div class="nm">${n} CPU araba<small>${lv} · ${esc((MAPS.find((x) => x.id === state.rcmap) || MAPS[0]).name)} · ${state.rclaps} tur</small></div></div>`);
+        } else html.push(lv
           ? `<div class="slot cpu"><div class="av" style="background:#334155">🤖</div><div class="nm">${golf ? 'Robo Can' : 'Robo Ece'}<small>CPU · ${lv}</small></div></div>`
           : `<div class="slot cpu"><div class="av" style="background:#334155">—</div><div class="nm">CPU yok<small>Yukarıdan bilgisayar rakip ekleyebilirsin</small></div></div>`);
       }
@@ -516,6 +536,7 @@ function prepCanvas() {
   $('#overlay').classList.add('hidden');
   $('#boxHud').classList.add('hidden');
   $('#game').classList.toggle('boxing', state.sport === 'boxing');
+  $('#game').classList.toggle('racing', state.sport === 'racing');
   showPrompt('');
   const old = $('#canvas');
   const cv = document.createElement('canvas');
@@ -675,8 +696,40 @@ function startPingPong() {
   renderChips();
 }
 
+function startRacing() {
+  const { teams } = roster();
+  const humans = teams[0].slice(0, 4);
+  const used = new Set(humans.map((m) => m.color));
+  const cpuColors = COLORS.filter((c) => !used.has(c.hex));
+  const players = humans.map((m) => ({ name: m.name, color: m.color, human: true, cid: m.cid }));
+  let ci = 0;
+  while (players.length < RC_CARS) players.push({ name: RC_CPU_NAMES[ci], color: (cpuColors[ci % cpuColors.length] || COLORS[0]).hex, human: false, cid: null }), ci++;
+  if (state.renderer) state.renderer.dispose();
+  if (state.rcCtx) { state.rcCtx.stop(); state.rcCtx = null; }
+  const cv = prepCanvas();
+  $('#scoreboard').classList.add('hidden');
+  $('#bowlHud').classList.add('hidden');
+  $('#golfHud').classList.add('hidden');
+  const { game, renderer } = createRacing(cv, { players, laps: +state.rclaps, map: state.rcmap, difficulty: state.rccpu });
+  state.game = game;
+  state.renderer = renderer;
+  state.playing = true;
+  const alive = () => state.playing && state.game === game;
+  state.rcCtx = wireRacing(game, renderer, {
+    send, memberOf, showCall, alive,
+    rematch: () => startMatch(),
+    backToLobby: () => backToLobby(),
+  });
+  keepAwake();
+  for (const m of state.members.values()) {
+    send(m, { t: 'phase', phase: game.cars.some((c) => c.cid === m.cid) ? 'game' : 'spectate', sport: 'racing' });
+  }
+  renderChips();
+}
+
 function startMatch() {
   unlockAudio();
+  if (state.sport === 'racing') return startRacing();
   if (state.sport === 'bowling') return startBowling();
   if (state.sport === 'golf') return startGolf();
   if (state.sport === 'boxing') return startBoxing();
@@ -738,6 +791,11 @@ function startMatch() {
 function setPlayerHuman(m, on) {
   const g = state.game;
   if (!g) return;
+  if (state.sport === 'racing') {
+    const c = g.cars.find((q) => q.cid === m.cid);
+    if (c) g.setHuman(c.idx, on);
+    return;
+  }
   if (state.sport === 'boxing') {
     const list = g.training ? [g.boxer] : g.boxers;
     for (const b of list) if ((b.cids || []).includes(m.cid)) b.human = b.cids.some((c) => { const x = state.members.get(c); return x && x.connected; }) || g.training;
@@ -847,6 +905,11 @@ function scoreForTeam(sc, team) {
 function sendGameStateTo(m) {
   const g = state.game;
   if (!g) return;
+  if (state.sport === 'racing') {
+    if (!g.cars.some((c) => c.cid === m.cid)) return send(m, { t: 'phase', phase: 'spectate', sport: 'racing' });
+    if (state.rcCtx) state.rcCtx.sendStateTo(m.cid);
+    return;
+  }
   if (state.sport === 'boxing') {
     if (boxerIndexOf(m.cid) < 0) return send(m, { t: 'phase', phase: 'spectate', sport: 'boxing' });
     if (state.boxCtx && state.boxCtx.sendStateTo) state.boxCtx.sendStateTo(m.cid);
@@ -893,7 +956,7 @@ function renderScore(sc = state.game.snapshot()) {
 function renderChips() {
   const g = state.game;
   if (!g || !state.playing) return;
-  const list = g.players || (g.training ? [g.boxer] : g.boxers).flatMap((b) => (b.cids || []).map((cid) => ({ cid, name: b.name, color: b.color })));
+  const list = g.players || g.cars || (g.training ? [g.boxer] : g.boxers).flatMap((b) => (b.cids || []).map((cid) => ({ cid, name: b.name, color: b.color })));
   $('#pchips').innerHTML = list.filter((p) => p.cid).map((p) => {
     const m = memberOf(p);
     const ok = m && m.connected;
@@ -977,6 +1040,8 @@ function backToLobby() {
   showPrompt('');
   state.boxCtx = null;
   state.ppCtx = null;
+  if (state.rcCtx) { state.rcCtx.stop(); state.rcCtx = null; }
+  $('#raceHud').classList.add('hidden');
   $('#ppWait').classList.add('hidden');
   $('#scoreboard').classList.remove('hidden');
   if (state.renderer) { state.renderer.dispose(); state.renderer = null; }
@@ -1010,6 +1075,7 @@ window.addEventListener('keydown', (e) => {
     if (state.golfKeys && state.golfKeys.key(e)) e.preventDefault();
     return;
   }
+  if (state.sport === 'racing') { if (raceKey(e, true)) e.preventDefault(); return; }
   if (state.sport === 'boxing') {
     // klavyeyle test: J düz, K kroşe, L aparkat (Shift: gövdeye), oklar poz, Boşluk açık
     const pk = { KeyJ: 'jab', KeyK: 'hook', KeyL: 'upper' }[e.code];
@@ -1032,6 +1098,27 @@ window.addEventListener('keydown', (e) => {
     else g.swing(idx, { power: e.shiftKey ? 0.95 : 0.65, spin: e.altKey ? 'slice' : 'top', lob: e.ctrlKey }, 0);
   }
 });
+
+// Yarış: geliştirici testi için gizli klavye (oklar + boşluk = nitro), 1. araba
+const rcKeys = new Set();
+function raceKey(e, down) {
+  const g = state.game;
+  if (!g || state.sport !== 'racing' || !g.cars) return false;
+  if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(e.code)) return false;
+  if (down) rcKeys.add(e.code); else rcKeys.delete(e.code);
+  const c = g.cars.find((x) => x.cid) || g.cars[0];
+  if (!c.human) g.setHuman(c.idx, true);
+  g.setInput(c.idx, { s: (rcKeys.has('ArrowRight') ? 1 : 0) - (rcKeys.has('ArrowLeft') ? 1 : 0), g: rcKeys.has('ArrowUp'), b: rcKeys.has('ArrowDown'), n: rcKeys.has('Space') });
+  return true;
+}
+window.addEventListener('keyup', (e) => { if (raceKey(e, false)) e.preventDefault(); });
+setInterval(() => { // tuş basılı kaldıkça komutu tazele (zaman aşımı olmasın)
+  const g = state.game;
+  if (rcKeys.size && g && state.sport === 'racing' && g.cars) {
+    const c = g.cars.find((x) => x.cid) || g.cars[0];
+    g.setInput(c.idx, { s: (rcKeys.has('ArrowRight') ? 1 : 0) - (rcKeys.has('ArrowLeft') ? 1 : 0), g: rcKeys.has('ArrowUp'), b: rcKeys.has('ArrowDown'), n: rcKeys.has('Space') });
+  }
+}, 200);
 
 // Test/otomasyon için
 window.__salla = state;

@@ -101,6 +101,17 @@ Kronolojik. Kullanıcının sözleri tırnak içinde, özetle. Yeni oturumlar bu
   - Kalibrasyon: evet, ilk maçta ~15 sn, iPad'de resimli talimat, kişiye özel.
   - Mekân: Boğaz kıyısında açık hava stadı (güneşli, çim, tribün, deniz, köprü silüeti).
 
+## 2026-12-10 — Yarış (yeni oyun)
+
+- **İstek:** "Asphalt 8 gibi, telefonu sağa sola yaparak direksiyonu çevirelim." Olabildiğince gerçekçi ama güzel, tatlı grafikli; boost, yerde alınabilen boostlar; güzel haritalar. "1–2–3 map istiyorum; istersen tek tek ekleriz": bir harita yap, sonra yenisini ekle.
+- **Kararlar** (kullanıcı seçti):
+  - 1–4 kişi, iPad ekranı bölünür, boş yerlere CPU (pistte 6 araba).
+  - Gaz ve fren **düğmeyle** (otomatik gaz değil). Ortada nitro.
+  - Boost: yerdeki nitro kutuları (çubuğu doldurur + düğmeyle yakılır) ve hız şeritleri. Kullanıcının ek isteği: **"Forza / F1 oyunlarındaki ideal rota çizgisi: yeşil, hızlıysan kırmızı."**
+  - Fizik yarı-gerçekçi; tur lobide 1/3/5; sadece telefon (klavye yok).
+  - İlk harita: **Gece Şehir**.
+- **Yapılan:** `docs/oyunlar/yaris.md`. Gerçek telefonda denenmedi.
+
 ## Dersler (tekrar etme)
 
 - Kullanıcı ayrıntıyı fark eder: çubuğun sıfırlanmaması, yanlış sopa, ters falso. Arayüz durumu **her zaman** sıfırlanmalı; zaman aşımı yedeği koy.
