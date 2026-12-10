@@ -2,7 +2,7 @@
 
 > Her oturum sonunda güncelle: ne bitti, ne yarım kaldı, sıradaki adım. Uzun işlerde ara ara da güncelle (sıkıştırmaya karşı).
 
-**Son güncelleme:** 2026-12-04
+**Son güncelleme:** 2026-12-10
 
 ## Yayında
 
@@ -13,9 +13,12 @@ https://ituwii.github.io. Ana depo `ituwii/ituwii.github.io`, dal `main`. Eski a
 - 🥊 Boks (2026-12-04): 1v1 / CPU / pad antrenmanı, 1 ya da 2 telefon, kalibrasyon. `docs/oyunlar/boks.md`.
 - 🏓 Masa tenisi (2026-12-04): 1v1, 2v2, CPU, antrenman; 6 / 11 sayı / 3 oyundan 2; raket açısı toleransı lobide. `docs/oyunlar/masatenisi.md`.
 - 🏓 Masa tenisi 2. tur (2026-12-04): tutuşa göre konumlanma, ters tarafta ıska, telefonla nişan, canlı raket, 15 sn kalibrasyon, Boğaz kıyısı stadı, videodaki gibi kamera.
-- Testler: 107/107 geçiyor.
+- 🏎️ Yarış (2026-12-10): 1–4 kişi (iPad bölünür) + CPU = 6 araba, telefon direksiyonu, GAZ/FREN/NİTRO, nitro kutuları, hız şeritleri, Forza tarzı ideal rota çizgisi, 1/3/5 tur, CPU Kolay/Orta/Zor. Harita: 🌃 Gece Şehir. `docs/oyunlar/yaris.md`.
+- Testler: 130/130 geçiyor.
 
 ## Gerçek cihazda doğrulanmayanlar (kullanıcıdan geri bildirim bekleniyor)
+
+- **Yarışın tamamı (2026-12-10)** (sentetik veri + Playwright). Özellikle: direksiyon yönü (saat yönü = sağ), 40° tam kilidin rahatlığı, iPhone'da jiroskop ekseni (kendiliğinden öğrenilir), GAZ/FREN/NİTRO'ya aynı anda basma (iPhone dokunma), iPad fps (4'e bölünmüş ekranda), motor sesi, araba fiziğinin hissi (fazla mı kayıyor / az mı dönüyor), CPU zorluğu.
 
 - **Masa tenisinin tamamı (2026-12-04)** (sentetik veri + Playwright). 2. turda eklenenler: kalibrasyon akışı, canlı tutuş (forehand/backhand) eşiği, ekrandaki raketin telefonu doğru izleyip izlemediği (ters/ayna?), nişanın hassasiyeti (25° = köşe), tutuş değiştirince karakterin yer değiştirmesi, saniyede 20 `ttpose` mesajının sunucu (MQTT) bağlantısında gecikmesi. Ayrıca: raket açısının işareti (açık/kapalı ters çıkıyor mu), topspin/kesme algılaması, zamanlama penceresi ve top hızı, servis zamanlaması (top düşerken), bölünmüş ekranda yarı saydam kendi karakterin rahatsız edip etmediği, iPad fps.
 
@@ -45,6 +48,8 @@ Yok.
 - **Seyrek kalan test (2026-12-04):** `npm test` bir kez 71/72 verdi, sonraki 16 koşuda hiç tekrarlamadı. Hangi testin kaldığı kaydedilmedi; rastgeleliğe bağlı bir simülasyon testi olabilir. Tekrar görülürse `not ok` satırını kaydet ve o testi tohumlu (seeded) yap.
 
 ## Önerilen sıradaki adımlar
+
+0. **Yarış:** kullanıcı telefonla denesin; sonra **2. harita** (kullanıcı "tek tek ekleriz" dedi; aday: sahil yolu gün batımı / dağ-orman / çöl kanyonu — kullanıcıya sor). Yeni harita = `js/games/racing/maps.js`'e girdi + `render.js` `THEMES`'e tema sınıfı (city.js örnek) + `host.html` `#rcmapSeg` düğmesi. Grafik fikirleri `docs/GRAFIK.md` → Yarış.
 
 1. **Boksu gerçek telefonla dene** ve geri bildirime göre ayarla (`/algoritma boks ...`). Görünüm 2026-12-04'te yenilendi (eldiven, salon, seyirci); iPad'de fps ölçülmeli. Düşme, yüz ifadeleri ve zil yapıldı; sıradaki grafik işi: rakip boksörün vücudu (çıplak gövde / kaslar).
 2. Kullanıcının golf putter ve TUT geri bildirimini al, gerekirse ayarla (algoritma hattı).

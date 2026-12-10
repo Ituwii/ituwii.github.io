@@ -38,6 +38,7 @@ export function wireRacing(g, R, ctx) {
   const hud = $('#raceHud');
   hud.classList.remove('hidden');
   hud.classList.toggle('solo', R.viewers.length === 1);
+  hud.classList.toggle('quad', R.viewers.length > 2);
   const views = R.viewers;
   const rects = R.viewRects();
   hud.innerHTML = views.map((ci, k) => {

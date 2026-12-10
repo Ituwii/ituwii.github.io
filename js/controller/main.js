@@ -958,14 +958,25 @@ window.addEventListener('devicemotion', (e) => {
   wheel.onMotion([g.x, g.y, g.z || 0], rr && rr.alpha != null ? rr.alpha : null, dt);
 });
 const rc = { gas: false, brake: false, nitro: false, sent: '', sentAt: 0, started: false };
-// çoklu dokunma: her düğme kendi parmaklarını sayar
+// çoklu dokunma: her düğme kendi parmaklarını sayar.
+// Dokunmatikte touch olayları (golfteki ders: iOS pointercancel basılı tutmayı yarıda kesebiliyor).
 function holdBtn(el, key) {
-  const ids = new Set();
-  const set = () => { rc[key] = ids.size > 0; el.classList.toggle('on', rc[key]); sendRace(true); };
-  el.addEventListener('pointerdown', (e) => { e.preventDefault(); ids.add(e.pointerId); try { el.setPointerCapture(e.pointerId); } catch (x) { /* yok say */ } if (key !== 'brake') vibrate(8); set(); });
-  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(ev, (e) => { ids.delete(e.pointerId); set(); });
+  const set = (on) => {
+    if (on === rc[key]) return;
+    rc[key] = on; el.classList.toggle('on', on);
+    if (on && key !== 'brake') vibrate(8);
+    sendRace(true);
+  };
+  if ('ontouchstart' in window) {
+    const upd = (e) => { e.preventDefault(); set(e.targetTouches.length > 0); };
+    for (const ev of ['touchstart', 'touchend', 'touchcancel']) el.addEventListener(ev, upd, { passive: false });
+    el.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+  } else {
+    const ids = new Set();
+    el.addEventListener('pointerdown', (e) => { e.preventDefault(); ids.add(e.pointerId); try { el.setPointerCapture(e.pointerId); } catch (x) { /* yok say */ } set(true); });
+    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(ev, (e) => { ids.delete(e.pointerId); set(ids.size > 0); });
+  }
   el.addEventListener('contextmenu', (e) => e.preventDefault());
-  el.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
 }
 holdBtn($('#rpGas'), 'gas');
 holdBtn($('#rpBrake'), 'brake');

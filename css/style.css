@@ -493,3 +493,7 @@ body.racing { overflow: hidden; }
   .rp-gas { grid-row: 2; min-height: 140px; }
 }
 #game.racing .pchips { display: none; }
+.race-hud.quad .rc-br b { font-size: clamp(26px, 3.4vw, 52px); }
+.race-hud.quad .rc-pos { font-size: clamp(24px, 3.4vw, 48px); }
+.race-hud.quad .rc-nitro { left: 1.4vw; transform: none; width: 34%; }
+.race-hud.quad .rc-map { left: 50%; bottom: auto; top: 50%; transform: translate(-50%, -50%); width: clamp(100px, 12vw, 160px); height: clamp(100px, 12vw, 160px); }
