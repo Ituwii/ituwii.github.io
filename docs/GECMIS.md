@@ -119,6 +119,12 @@ Kronolojik. Kullanıcının sözleri tırnak içinde, özetle. Yeni oturumlar bu
 - **Neden:** 1. sürüm ekran düzlemindeki dönüşü ölçüyordu; telefon yatık tutulunca (Asphalt gibi) değeri donduruyordu.
 - **Yapılan:** direksiyon = uzun kenarın eğimi (dik/yatık/düz tutuşta çalışır), dik kilitli ekranda kumanda CSS ile ±90° döner. Testlerde ve Playwright'ta (dikey sayfa + sentetik sensör) geçti; gerçek telefonda denenmedi.
 
+## 2026-12-10 — Yarış: sert direksiyonda bozulma
+
+- **Geri bildirim:** "Çok sola ve sağa aldığında ekrana bir şey gelip direksiyon bozuluyor."
+- **Sebep:** ≈55°'den sert çevirmek telefonu dik tutmaya benziyordu: "Telefonu yan çevir" uyarısı çıkıyor, kumanda dönüyor, geri gelince merkez kayıyordu.
+- **Yapılan:** yarış süresince tutuş kilitlenir, sert direksiyon tam kilit olarak kalır, uyarı ve otomatik ortalama yok. Testlerde ve Playwright'ta geçti; gerçek telefonda denenmedi.
+
 ## Dersler (tekrar etme)
 
 - Telefon hareketini tek bir tutuş varsayımıyla ölçme: kullanıcı telefonu dik, yatık ya da düz tutabilir. Ölçüyü tutuştan bağımsız seç ve testte birkaç tutuşu dene. iPhone'da ekran yönü kilidi açık olabilir: yatay arayüzü kendin döndür.

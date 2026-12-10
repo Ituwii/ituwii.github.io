@@ -175,6 +175,7 @@ Telefon yumrukta tutulur, ekrana bakılmaz. Bu yüzden `MotionCal`'ın ivme işa
 - 1. sürüm (atan2(gx, gy), ekran düzlemindeki dönüş + jiroskop) telefon yatık tutulunca (|gz|/|g| > 0.8) değeri donduruyordu → kullanıcı iPhone'da "hiç dönmüyor" dedi.
 - Değer **merkeze göre**: geri sayım başında (3) ve "Ortala" düğmesiyle. Dik tutuştan (0.6 sn) yana geçince, ters yana çevirince ya da 75°'den uzakta 0.4 sn kalınca kendiliğinden yeniden ortalanır.
 - Saat yönü (kullanıcıya göre, sağ uç aşağı) = sağ (+). Ölü bölge 3°, tam kilit 40° (hassasiyet: 0 → 55°, 1 → 25°), eğri üssü 1.25 (10° ≈ %12, 20° ≈ %42).
+- **Yarışta kilit:** yarış başında tutuşun yanı sabitlenir (`lock`); sert direksiyon (70–110°) dik tutuş sanılmaz, otomatik yeniden ortalama yok, 90° ötesi açı sürekli uzatılır. Kullanıcı 1. denemede "çok sola/sağa alınca ekrana bir şey gelip bozuluyor" dedi (2026-12-10).
 - Ekran yönü kilitliyse kumanda kendini döndürür: `uiRot` = sign(gz)·sign(gx) > 0 ? 90 : −90 (gz işareti platform kuralını verir; ilk tahmin iOS −1, Android +1).
 - Gönderim: `rcin` değişince, en az 10 Hz, en çok 30 Hz. iPad 1.5 sn komut alamazsa gazı bırakır.
 - Testler: `tests/racesteer.test.mjs` (2 yan × iOS/Android × 4 yatıklık, ölü bölge, kilit, gecikme, yatırma bağımsızlığı, gürültü, yeniden ortalama, kumanda dönüşü).

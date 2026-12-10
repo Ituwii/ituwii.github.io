@@ -66,6 +66,7 @@ Yatay düzlem x–z. heading h: ileri f = (cos h, sin h), sağ = (−sin h, cos 
 - `gy × sign(gx)` iOS/Android ivme işareti farkından etkilenmez. Sağ uç aşağı = sağa (+).
 - Değer "Ortala" anına göredir (geri sayım 3'te ve düğmeyle). Dik tutuştan (|gy|/|g| > 0.8, 0.6 sn) yana geçince ya da ters yana çevirince kendiliğinden yeniden ortalanır; 75°'den uzakta 0.4 sn kalırsa da.
 - Ölü bölge 3°, tam kilit 40° (hassasiyet 0 → 55°, 1 → 25°), üs 1.25.
+- **Yarışta kilit (3. düzeltme, 2026-12-10; kullanıcı: "çok sola/sağa alınca ekrana bir şey gelip direksiyon bozuluyor"):** sert direksiyon (≈55°+) telefonu dik tutmaya benziyordu → 0.6 sn sonra "yan çevir" uyarısı çıkıyor, kumanda dönüyor, geri gelince merkez kayıyordu. Artık yarış başında (`lock(true)`) tutuşun yanı sabitlenir: yarışta otomatik yeniden ortalama, uyarı ve kumanda dönüşü yok; 90°'yi geçen açı sürekli uzatılır (110° = tam kilit). Geri sayımda telefon dik tutuluyorsa yana çevrildiği anda bir kez ortalanır. "Ortala" düğmesi (`recenter`) yanı da yeniden okur. Yarış dışında eski davranış.
 - **Dik yön kilidi (iPhone):** sayfa dikey kalır, telefon yan tutulunca kumanda CSS ile ±90° döner (`layoutRacePad`, `.race-pad.turned`): FREN kullanıcının solunda, GAZ sağında. Yön: telefonun üstü solda → 90°, sağda → −90° (`uiRot`; `gz` işaretinden platform kuralı, ilk tahmin iOS → −1). Telefon 0.6 sn dik tutulursa "Telefonu yan çevir" uyarısı.
 
 ## Gerçek cihazda doğrulanmayanlar

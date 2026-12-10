@@ -983,7 +983,7 @@ function holdBtn(el, key) {
 holdBtn($('#rpGas'), 'gas');
 holdBtn($('#rpBrake'), 'brake');
 holdBtn($('#rpNitro'), 'nitro');
-$('#rpCenter').addEventListener('click', () => { wheel.center(); vibrate(20); $('#rpBig').textContent = 'Direksiyon ortalandı ✅'; });
+$('#rpCenter').addEventListener('click', () => { wheel.recenter(); vibrate(20); $('#rpBig').textContent = 'Direksiyon ortalandı ✅'; });
 function sendRace(force = false) {
   if (!client || sport !== 'racing' || phase !== 'game') return;
   const msg = { t: 'rcin', s: Math.round(wheel.value * 100) / 100, g: rc.gas ? 1 : 0, b: rc.brake ? 1 : 0, n: rc.nitro ? 1 : 0 };
@@ -994,7 +994,7 @@ function sendRace(force = false) {
   if (client.connected !== false) client.send(msg);
 }
 setInterval(() => {
-  if (sport !== 'racing' || phase !== 'game') return;
+  if (sport !== 'racing' || phase !== 'game') { if (wheel.locked) wheel.lock(false); return; }
   sendRace();
   const d = Math.max(-60, Math.min(60, wheel.deg));
   $('#rpWheel').style.transform = `rotate(${d.toFixed(1)}deg)`;
@@ -1007,8 +1007,9 @@ let padRot = 0;
 function layoutRacePad() {
   const pad = $('#racePad');
   const portrait = window.innerHeight > window.innerWidth;
-  const heldUpright = wheel.uprightT > wheel.o.UPRIGHT_T;
-  const rot = portrait && wheel.samples > 10 && !heldUpright && wheel.side ? wheel.uiRot : 0;
+  const heldUpright = wheel.heldUpright;
+  const side = wheel.locked ? wheel.lockSide : wheel.side;
+  const rot = portrait && wheel.samples > 10 && !heldUpright && side ? wheel.uiRot : 0;
   if (rot !== padRot) {
     padRot = rot;
     pad.classList.toggle('turned', rot !== 0);
@@ -1022,7 +1023,8 @@ function onRacePhase() {
   $('#rpBig').textContent = 'Telefonu yan çevir, düz tut';
   $('#rpPos').textContent = '–/6'; $('#rpLap').textContent = 'Tur –'; $('#rpKmh').textContent = '0 km/s';
   try { screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {}); } catch (e) { /* yok say */ }
-  setTimeout(() => wheel.center(), 300);
+  // yarışta tutuş kilitlenir: sert direksiyon uyarı çıkarmaz, merkezi bozmaz
+  setTimeout(() => { wheel.center(); wheel.lock(true); }, 300);
 }
 function onRaceState(msg) {
   if (sport !== 'racing') return;
@@ -1038,7 +1040,7 @@ function onRaceEvent(msg) {
   const big = $('#rpBig');
   switch (msg.k) {
     case 'cd':
-      if (msg.n === 3) wheel.center(); // geri sayım başında düz tutuşu merkez al
+      if (msg.n === 3) wheel.recenter(); // geri sayım başında düz tutuşu merkez al
       big.textContent = String(msg.n); vibrate(30); break;
     case 'go': big.textContent = 'BAŞLA! 🏁'; vibrate(120); break;
     case 'lap': big.textContent = `${msg.final ? 'SON TUR!' : `Tur ${msg.lap}/${msg.laps}`} · ${fmtT(msg.time)}${msg.best ? ' ⭐' : ''}`; vibrate([30, 40, 30]); break;

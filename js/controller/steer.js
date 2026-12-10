@@ -47,6 +47,9 @@ export class SteerWheel {
     this.samples = 0;
     this.farT = 0;
     this.autoCentered = 0;
+    this.locked = false;
+    this.lockSide = 0;
+    this.rawSide = 0;
   }
 
   /** Hassasiyet 0..1 → tam kilit açısı */
@@ -54,6 +57,31 @@ export class SteerWheel {
     const k = Math.max(0, Math.min(1, s));
     this.full = k <= 0.5 ? this.o.FULL_MAX + (this.o.FULL - this.o.FULL_MAX) * (k / 0.5)
       : this.o.FULL + (this.o.FULL_MIN - this.o.FULL) * ((k - 0.5) / 0.5);
+  }
+
+  /**
+   * Yarış sırasında kilit: tutuş (hangi yan) sabitlenir. Sert direksiyon (dik tutuşa benzeyen 70–110°)
+   * "yan çevir" uyarısı çıkarmaz, kumandayı döndürmez, merkezi kaydırmaz. Kullanıcı: "çok sola ve sağa
+   * alınca ekrana bir şey gelip direksiyon bozuluyor" (2026-12-10). Kilitliyken telefon henüz dik tutuluyorsa
+   * yana çevrildiği ilk anda bir kez ortalanır.
+   */
+  lock(on) {
+    this.locked = !!on;
+    this.lockSide = on && !this.upright && this.side ? this.side : 0;
+    if (this.lockSide) this.uiRot = this.conv * this.lockSide > 0 ? 90 : -90;
+  }
+
+  /** "Ortala" düğmesi: kilitliyken tutuşu (yanı) da yeniden okur */
+  recenter() {
+    if (!this.locked) { this.center(); return; }
+    this.lockSide = !this.upright && this.rawSide ? this.rawSide : 0;
+    if (this.lockSide) { this.side = this.lockSide; this.uiRot = this.conv * this.lockSide > 0 ? 90 : -90; }
+    this.theta = null; this.center0 = null; this.value = 0; this.deg = 0;
+  }
+
+  /** "Telefonu yan çevir" uyarısı gösterilmeli mi */
+  get heldUpright() {
+    return this.locked ? !this.lockSide && this.upright : this.uprightT > this.o.UPRIGHT_T;
   }
 
   /** g: [gx, gy, gz] accelerationIncludingGravity (m/s²); _rz kullanılmıyor (eski arayüz); dt: sn */
@@ -67,6 +95,9 @@ export class SteerWheel {
     this.uprightT = this.upright ? this.uprightT + dt : 0;
     this.landscape = !this.upright;
     if (Math.abs(gz) > this.o.CONV_MIN) this.conv = Math.sign(gz);
+    const asg = Math.asin(Math.max(-1, Math.min(1, gy)));
+    if (Math.abs(gx) > this.o.SIDE_MIN) this.rawSide = Math.sign(gx);
+    if (this.locked) return this.onLocked(gx, asg, dt);
     // dikten yana geçiş ya da ters yana çevirme: yeni tutuş düz kabul edilir
     let flipped = wasUpright && !this.upright && this.samples > 1;
     if (Math.abs(gx) > this.o.SIDE_MIN) {
@@ -76,7 +107,7 @@ export class SteerWheel {
     }
     const side = this.side || 1;
     this.uiRot = this.conv * side > 0 ? 90 : -90;
-    const e = Math.asin(Math.max(-1, Math.min(1, gy))) * side;
+    const e = asg * side;
     if (this.theta == null || flipped) this.theta = e;
     else this.theta += (e - this.theta) * Math.min(1, dt / this.o.TAU);
     if (this.center0 == null || flipped) { this.center0 = this.theta; if (flipped) this.autoCentered++; }
@@ -85,6 +116,26 @@ export class SteerWheel {
       this.farT += dt;
       if (this.farT > this.o.REGRIP_T) { this.farT = 0; this.autoCentered++; this.center(); }
     } else this.farT = 0;
+    return this.value;
+  }
+
+  onLocked(gx, asg, dt) {
+    if (!this.lockSide) {
+      // geri sayımda dik tutuluyordu: yana çevrildiği ilk anda tutuşu al ve ortala
+      if (this.upright || Math.abs(gx) <= this.o.SIDE_MIN) { this.value = 0; this.deg = 0; return 0; }
+      this.lockSide = this.side = Math.sign(gx);
+      this.uiRot = this.conv * this.lockSide > 0 ? 90 : -90;
+      this.theta = this.center0 = asg * this.lockSide;
+      this.autoCentered++;
+    }
+    const s = this.lockSide;
+    let e = asg * s;
+    // 90°'yi geçen direksiyon: gx işaret değiştirir; açıyı sürekli uzat (110° = 110°, 70° değil)
+    if (gx * s < 0 && Math.abs(e) > Math.PI / 3) e = Math.sign(e) * (Math.PI - Math.abs(e));
+    if (this.theta == null) this.theta = e;
+    else this.theta += (e - this.theta) * Math.min(1, dt / this.o.TAU);
+    if (this.center0 == null) this.center0 = this.theta;
+    this.compute();
     return this.value;
   }
 

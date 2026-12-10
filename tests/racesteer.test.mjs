@@ -141,3 +141,48 @@ test('direksiyon: hassasiyet tam kilit açısını değiştirir', () => {
   w.setSensitivity(0); assert.equal(w.full, 55);
   w.setSensitivity(0.5); assert.equal(w.full, 40);
 });
+
+test('direksiyon (yarışta kilitli): çok sert çevirmek (85°, 110°) uyarı çıkarmaz, merkezi bozmaz', () => {
+  for (const ios of [false, true]) {
+    for (const recline of [10, 60]) {
+      const w = new SteerWheel();
+      const pose = { top: 'left', ios, recline };
+      play(w, hold(0, 0.5), pose);
+      w.center(); w.lock(true);
+      const rot = w.uiRot;
+      for (const deg of [85, -85, 110, -110, 70]) {
+        const r = play(w, hold(deg, 1.5), pose);
+        assert.equal(r.at(-1), Math.sign(deg), `${deg}° tam kilit (${ios}, ${recline}): ${r.at(-1)}`);
+        assert.ok(!w.heldUpright, `${deg}°: "yan çevir" uyarısı çıkmamalı`);
+        assert.equal(w.uiRot, rot, `${deg}°: kumanda dönmemeli`);
+        assert.ok(Math.abs(play(w, hold(0, 0.4), pose).at(-1)) < 0.02, `${deg}° sonrası düz = 0`);
+        assert.ok(play(w, hold(20, 0.4), pose).at(-1) > 0.3, `${deg}° sonrası 20° sağ`);
+      }
+      assert.equal(w.autoCentered, 0);
+    }
+  }
+});
+
+test('direksiyon (yarışta kilitli): geri sayımda dik tutuluyorsa yana çevirince bir kez ortalanır', () => {
+  const w = new SteerWheel();
+  play(w, hold(0, 1), { top: 'up' });
+  w.center(); w.lock(true);
+  play(w, hold(0, 0.6), { top: 'right' });
+  assert.ok(Math.abs(w.value) < 0.05, `yan tutuş düz: ${w.value}`);
+  assert.equal(w.uiRot, -90);
+  assert.ok(play(w, hold(20, 0.4), { top: 'right' }).at(-1) > 0.3);
+  assert.equal(play(w, hold(100, 1.5), { top: 'right' }).at(-1), 1);
+  assert.ok(Math.abs(play(w, hold(0, 0.4), { top: 'right' }).at(-1)) < 0.02);
+});
+
+test('direksiyon (yarışta kilitli): Ortala düğmesi ters yana çevrilmiş tutuşu yeniden okur', () => {
+  const w = new SteerWheel();
+  play(w, hold(0, 0.5), { top: 'left' });
+  w.center(); w.lock(true);
+  play(w, hold(0, 0.5), { top: 'right' });
+  w.recenter();
+  play(w, hold(0, 0.3), { top: 'right' });
+  assert.ok(Math.abs(w.value) < 0.02);
+  assert.equal(w.uiRot, -90);
+  assert.ok(play(w, hold(20, 0.4), { top: 'right' }).at(-1) > 0.3);
+});
