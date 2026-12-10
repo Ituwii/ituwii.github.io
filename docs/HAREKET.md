@@ -175,6 +175,7 @@ Telefon yumrukta tutulur, ekrana bakılmaz. Bu yüzden `MotionCal`'ın ivme işa
 - Jiroskop işareti kullanım sırasında öğrenilir: 25°/s'den hızlı dönüşlerde ivme açısı değişimiyle aynı işaretli mi (12 örnekte oy). Ters ise çevrilir, tutarsızsa (yanlış eksen) jiroskop kullanılmaz.
 - Değer **merkeze göre**: geri sayım başında (3) ve "Ortala" düğmesiyle merkez alınır. Bu sayede yatay-sol/sağ tutuş ve iOS'un ters ivme işareti (sabit 180°) sorun olmaz.
 - Ekrana bakana göre saat yönü = sağ (+). Ölü bölge 3°, tam kilit 40° (hassasiyet kaydırıcısı: 0 → 55°, 1 → 25°), eğri üssü 1.25 (10° ≈ %12, 20° ≈ %42).
+- Merkezden 75°'den uzakta 0.4 sn kalırsa (ör. lobide dikey tutup sonra yan çevirmek) kendiliğinden yeniden ortalanır.
 - Telefon yere paralelse (|gz|/|g| > 0.8) açı belirsiz: son değer korunur, telefonda "telefonu dik tut" yazar.
 - Telefon dikeyse "Telefonu yan çevir" uyarısı (ekran yönü kilidi denenir).
 - Gönderim: `rcin` değişince, en az 10 Hz, en çok 30 Hz. iPad 1.5 sn komut alamazsa gazı bırakır.

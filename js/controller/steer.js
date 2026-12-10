@@ -20,6 +20,8 @@ export const STEER = {
   ACC_TAU_NOGYRO: 0.05, // sn — jiroskop yoksa ivme açısı yumuşatma
   FLAT: 0.8,        // |gz| / |g| bundan büyükse telefon yere paralel: açı belirsiz, son değer korunur
   GYRO_LEARN: 25,   // °/s — bundan hızlı dönüşlerde jiroskop işareti öğrenilir
+  REGRIP: 75,       // ° — merkezden bu kadar uzakta 0.4 sn kalırsa telefon yeniden kavranmış sayılır (ör. dikeyden yataya): kendiliğinden ortalanır
+  REGRIP_T: 0.4,
 };
 
 export class SteerWheel {
@@ -36,6 +38,8 @@ export class SteerWheel {
     this.gyroSign = 0;     // 0 = henüz bilinmiyor, ±1, NaN = kullanma
     this.corr = 0; this.corrN = 0;
     this.lastAcc = null;
+    this.farT = 0;
+    this.autoCentered = 0;
   }
 
   /** Hassasiyet 0..1 → tam kilit açısı */
@@ -83,6 +87,10 @@ export class SteerWheel {
     }
     if (this.center0 == null) this.center0 = this.theta;
     this.compute();
+    if (Math.abs(this.deg) > this.o.REGRIP) {
+      this.farT += dt;
+      if (this.farT > this.o.REGRIP_T) { this.farT = 0; this.autoCentered++; this.center(); }
+    } else this.farT = 0;
     return this.value;
   }
 

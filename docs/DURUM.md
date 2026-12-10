@@ -14,7 +14,7 @@ https://ituwii.github.io. Ana depo `ituwii/ituwii.github.io`, dal `main`. Eski a
 - 🏓 Masa tenisi (2026-12-04): 1v1, 2v2, CPU, antrenman; 6 / 11 sayı / 3 oyundan 2; raket açısı toleransı lobide. `docs/oyunlar/masatenisi.md`.
 - 🏓 Masa tenisi 2. tur (2026-12-04): tutuşa göre konumlanma, ters tarafta ıska, telefonla nişan, canlı raket, 15 sn kalibrasyon, Boğaz kıyısı stadı, videodaki gibi kamera.
 - 🏎️ Yarış (2026-12-10): 1–4 kişi (iPad bölünür) + CPU = 6 araba, telefon direksiyonu, GAZ/FREN/NİTRO, nitro kutuları, hız şeritleri, Forza tarzı ideal rota çizgisi, 1/3/5 tur, CPU Kolay/Orta/Zor. Harita: 🌃 Gece Şehir. `docs/oyunlar/yaris.md`.
-- Testler: 130/130 geçiyor.
+- Testler: 131/131 geçiyor. (Bu oturumda tam `npm test` 12 koşuda bir kez 1 test kaldı, hangisi olduğu yakalanamadı; yarış testleri 6 ayrı koşuda hep geçti. Bkz. Bilinen sorun.)
 
 ## Gerçek cihazda doğrulanmayanlar (kullanıcıdan geri bildirim bekleniyor)
 

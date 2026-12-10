@@ -123,3 +123,17 @@ test('direksiyon: hassasiyet tam kilit açısını değiştirir', () => {
   w.setSensitivity(0); assert.equal(w.full, 55);
   w.setSensitivity(0.5); assert.equal(w.full, 40);
 });
+
+test('direksiyon: dikeyde ortalanıp sonra yan çevrilirse kendiliğinden yeniden ortalanır', () => {
+  const w = new SteerWheel();
+  play(w, hold(0, 0.5), { base: 0 }); // dikey tutuş
+  w.center();
+  play(w, hold(0, 1), { base: 90 }); // yan çevirdi
+  assert.ok(w.autoCentered >= 1);
+  assert.ok(Math.abs(w.value) < 0.05, `yeni tutuş düz: ${w.value}`);
+  assert.ok(play(w, hold(-20, 0.6), { base: 90 }).at(-1) > 0.3, 'sonra sağa çevirmek sağ');
+  // normal sert direksiyon (40-60°) yeniden ortalamaz
+  const n = w.autoCentered;
+  play(w, hold(-60, 1), { base: 90 });
+  assert.equal(w.autoCentered, n);
+});

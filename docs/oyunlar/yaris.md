@@ -65,6 +65,7 @@ Yatay düzlem x–z. heading h: ileri f = (cos h, sin h), sağ = (−sin h, cos 
 - Açı yerçekiminden: θ = atan2(gx, gy). Jiroskopun z hızıyla tamamlayıcı filtre (τ 0.12 sn). Jiroskop işareti kullanım sırasında ivmeyle karşılaştırılıp öğrenilir; uyumsuzsa kullanılmaz.
 - Değer "Ortala" anına göredir → yatay-sol/sağ tutuş ve iOS/Android işaret farkı sorun olmaz.
 - Ekrana bakana göre saat yönü = sağ. Ölü bölge 3°, tam kilit 40° (hassasiyet 0 → 55°, 1 → 25°), üs 1.25.
+- 75°'den uzakta 0.4 sn kalırsa (dikeyden yataya geçiş) kendiliğinden yeniden ortalanır.
 - Telefon yere paralelse (|gz|/|g| > 0.8) son değer korunur.
 
 ## Gerçek cihazda doğrulanmayanlar
